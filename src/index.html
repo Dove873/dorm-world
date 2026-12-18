@@ -48,15 +48,38 @@ main{max-height:100vh;overflow:auto;padding:20px 12px 22px 0}
 .credits{width:min(345px,84vw);border-top:1px solid #aed7ff42;padding-top:10px;font-size:14px;color:#f1f6ff;line-height:1.75}
 .credits span{display:inline-block;width:5.4em;color:#96f2dc;letter-spacing:.06em}
 @media(max-height:600px){#intro,footer{margin:8px 0}main{padding-block:10px}.credits{padding-top:5px;line-height:1.5}}
+
+#lobby{width:min(345px,85vw);border-radius:12px;padding:16px;background:#101d32ed;border:1px solid #91efda66}
+#lobby input,#lobby button{display:block;width:100%;padding:10px 12px;margin:8px 0;font-size:16px;border-radius:6px;box-shadow:none}
+#lobby input{border:1px solid #65809d;background:#182840;color:white;user-select:text}
+#lobby button:disabled{opacity:.55}
+#lobby #backRoom{background:transparent;color:white}
+#lobby #makeRoom,#lobby #enterRoom{background:#91efda}
+#roomStatus{color:#ffdc8b;font-size:15px;overflow-wrap:anywhere}
+#roomHud{position:absolute;left:20px;bottom:84px;color:#acffe3;background:#112139e0;padding:9px 14px;border-radius:7px;font-size:14px}
+#choices #multi{background:#3d51a0}
 </style><body>
-<div id="hud"><div id="courtUI" hidden><b id="total"></b><div id="action"></div><div id="meter"><div id="power"></div><div id="sweet"></div></div></div><div id="book"></div><div id="danger"></div><div id="huntPanel" hidden></div><div id="log" hidden></div><div id="stance" style="position:absolute;left:21px;top:128px;color:#96f2dc;font-weight:bold"></div><div id="level">2 F</div><div id="travel"></div><div id="score"></div><div id="help">按住 CapsLock 加速　 Shift 下蹲　 E 开关门 / 互动　 L 开关灯　 R 回到起点　 Esc 暂停</div><svg id="aim" width="17" height="17" viewBox="0 0 18 18" style="filter:drop-shadow(0 1px 1px #101427)"><path d="M9 1v5m0 6v5M1 9h5m6 0h5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="9" r="1.1" fill="currentColor"/></svg><div id="tip"></div><div id="msg"></div><div id="bar"></div></div>
+<div id="hud"><div id="roomHud" hidden></div><div id="courtUI" hidden><b id="total"></b><div id="action"></div><div id="meter"><div id="power"></div><div id="sweet"></div></div></div><div id="book"></div><div id="danger"></div><div id="huntPanel" hidden></div><div id="log" hidden></div><div id="stance" style="position:absolute;left:21px;top:128px;color:#96f2dc;font-weight:bold"></div><div id="level">2 F</div><div id="travel"></div><div id="score"></div><div id="help">按住 CapsLock 加速　 Shift 下蹲　 E 开关门 / 互动　 L 开关灯　 R 回到起点　 Esc 暂停</div><svg id="aim" width="17" height="17" viewBox="0 0 18 18" style="filter:drop-shadow(0 1px 1px #101427)"><path d="M9 1v5m0 6v5M1 9h5m6 0h5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="9" r="1.1" fill="currentColor"/></svg><div id="tip"></div><div id="msg"></div><div id="bar"></div></div>
 <div id="menu"><main><small>✦　DORM LIFE　 /　 232</small><h1>寝室世界 <span>2.0</span></h1><h2>熄灯之前</h2><p id="intro">在 2–9 楼找旋涡门，按 E 穿越，3 秒内无法移动。<br>按住 Tab 查记录，推算 232 的三位密钥。<br>避开死神，在 232 门前按 E 解锁并进门。</p><div id="choices">
 <button id="free">探索模式 <span>自由穿越 · 无死神</span></button>
 <button id="play">游戏模式 <span>密钥挑战 · 死神追踪</span></button>
 <button id="again" hidden>重新开局</button>
+<button id="multi">多人联机 <span>2–4 人 · 一起探索</span></button>
+<button id="invite" hidden>复制邀请链接</button>
 <button id="options">设置 <span>移动速度 · 天气</span></button>
 <button id="home" hidden>返回主菜单</button>
 </div>
+<section id="lobby" hidden>
+<div id="roomForm">
+<label>昵称<input autocomplete="off" id="roomName" maxlength="12" placeholder="输入昵称（选填）"></label>
+<button id="makeRoom">创建房间</button>
+<label>收到邀请？<input autocomplete="off" id="roomCode" maxlength="8" placeholder="输入 8 位房间码"></label>
+<button id="joinRoom">加入房间</button>
+</div>
+<div id="roomStatus" role="status"></div>
+<div id="roomReady" hidden><button id="copyRoom">复制邀请链接</button><button id="enterRoom">进入 T3 大厅</button></div>
+<button id="backRoom">返回主菜单</button>
+</section>
 <section id="settings" hidden>
 <label>人物速度 <output id="speedText"></output><input id="pace" type="range" min=".5" max="2" step=".05" value="1"></label>
 <label>死神速度 <output id="chaseText"></output><input id="chase" type="range" min=".5" max="3" step=".05" value="1"></label>
@@ -2368,6 +2391,7 @@ const start232={point:new V(.018,0,-7.333),yaw:Math.PI,pitch:-.077};
 function reset(){if(carried)putBack(carried);dunk=null;follow=0;leaveTennis();jumpingOut=false;playerHeight=1.52;setFloor(2);p.copy(start232.point);yaw=start232.yaw;pitch=start232.pitch;vy=0;ground=true;for(let b of [...blocks])if(body(p).intersectsBox(b)){S.remove(b.obj);walls.splice(walls.indexOf(b),1);blocks.splice(blocks.indexOf(b),1)}}beginHunt()
 const instructions='自由探索宿舍与球场，或挑战 232 密钥。'
 function front(){
+ $('multi').hidden=false;$('roomHud').hidden=true
  started=false;explore=false;match.lost=false;reset()
  $('intro').textContent=instructions
  $('free').hidden=false;$('again').hidden=$('home').hidden=true
@@ -2376,12 +2400,14 @@ function front(){
 function pause(){
  if(!running)return
  if(dunk)dunk.held=false
+ $('invite').hidden=!room.joined;$('invite').textContent='复制邀请链接 · '+room.code
  for(let m of [gripArm,tossArm,bat,serveBall,arms,palmBall,arcPreview])m.visible=false
- chargeStart=null;$('again').hidden=false;$('log').hidden=true;running=false;keys={};drag=false
+ chargeStart=null;$('again').hidden=false;$('log').hidden=true;running=false;keys={};drag=false;sendPose()
  $('menu').style.display='flex';$('hud').style.display='none'
  $('play').textContent='继续游戏　▶';$('home').hidden=false;$('free').hidden=true
 }
 function launch(free){
+ $('multi').hidden=true
  explore=free;started=true;beginHunt();points=0;balls.forEach(putBack);leaveTennis();tennis.score=[0,0]
  if(explore){
   match.won=match.unlocked=true;refreshHunt()
@@ -2391,6 +2417,7 @@ function launch(free){
  say(explore?'233 旁走廊尽头可自由穿越　·　一楼可打篮球和网球':'按 E 穿越旋涡门，按住 Tab 查看线索')
 }
 function resumeGame(){
+ $('multi').hidden=true
  $('intro').innerHTML=explore?'探索模式　·　233 旁的穿越门可直达各楼宿舍门前。':'在 2–9 楼按 E 穿越，按住 Tab 查线索。<br>避开死神，解开 232 密钥。'
  running=true;$('menu').style.display='none';$('hud').style.display='block'
  try{R.domElement.requestPointerLock()?.catch(()=>say('按住鼠标拖动视角，也可用方向键'))}catch{}
@@ -2401,6 +2428,7 @@ $('play').onclick=()=>started&&!match.lost?resumeGame():launch(false)
 $('home').onclick=front
 front()
 
+</script><script src="online.js"></script><script>
 document.onpointerlockchange=()=>{if(!document.pointerLockElement)pause()}
 onblur=()=>{if(running){document.exitPointerLock();pause()}}
 onkeydown=e=>{if(!running||huntKeys(e))return;keys[e.code]=true;if(e.repeat)return;
@@ -2506,7 +2534,7 @@ if($('stance').textContent!==status)$('stance').textContent=status;C.rotation.se
 else {arms.visible=arcPreview.visible=palmBall.visible=bat.visible=serveBall.visible=gripArm.visible=tossArm.visible=false;spirit.visible=ownerTag.visible=spiritTag.visible=false;if(level===2&&!match.lost){C.position.copy(start232.point);C.position.y+=1.44;C.rotation.set(start232.pitch,start232.yaw,0,"YXZ")}ghost.visible=false}
 parts.forEach((g,i)=>g.rotation.set(0,.11*Math.sin(t+i),-.16+.045*Math.sin(t*2+i)));
 stars.forEach(({g,y})=>{g.rotation.y=running?t*1.6:-.4;g.visible=running&&!targets[3+stars.findIndex(a=>a.g===g)].done;g.position.y=y+.052*Math.sin(t*2.6)});
-climate(t);skyMat.uniforms.time.value=t;R.render(S,C);requestAnimationFrame(draw)}requestAnimationFrame(draw)
+onlineFrame(dt,t);climate(t);skyMat.uniforms.time.value=t;R.render(S,C);requestAnimationFrame(draw)}requestAnimationFrame(draw)
 </script></body></html>
 
 

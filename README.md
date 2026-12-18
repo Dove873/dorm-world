@@ -4,9 +4,22 @@
 
 在校园里自由探索，去球场投篮、扣篮或和人机打网球。也可以进入游戏模式，躲开死神，找出 232 的密钥。
 
-## 开始游戏
+## [点击游玩 · 寝室世界 2.0](https://dorm-world-dove873.pages.dev/)
 
-下载 [单文件游戏](public/index.html) 后用电脑版 Edge 或 Chrome 打开。当前版本支持单人游玩。[联机规划](MULTIPLAYER.md) 记录后续开发方向。
+推荐电脑浏览器和键鼠操作。[备用入口](https://dove873.github.io/dorm-world/)使用同一套联机服务。
+
+### 多人联机
+
+1. 首页选择「多人联机」，输入昵称后创建房间。
+2. 复制邀请链接发给同学，再点击「进入 T3 大厅」。进游戏后也可按 Esc 复制邀请链接。
+3. 同学打开邀请链接，点击「加入房间」后进入大厅。也可从首页手动输入 8 位房间码。
+4. 每间房最多 4 人。退出请按 Esc 选择「离开房间」。最后一人退出后房间关闭。
+
+本版支持共同探索和同楼层角色同步。门、电梯、挑战进度和球场物理在每台电脑上独立运行。篮球累计分数显示在玩家姓名旁。邀请链接只发给信任的同学，昵称无需使用真名。
+
+## 单人游戏
+
+下载 [单文件游戏](public/index.html) 后用电脑版 Edge 或 Chrome 打开。本地文件可离线单人游玩，联机请打开网页。[联机规划](MULTIPLAYER.md) 记录后续开发方向。
 
 | 操作 | 按键 |
 | --- | --- |
@@ -20,4 +33,5 @@
 
 ## 构建
 
-编辑 src/index.html 后，在仓库根目录执行 `node build.cjs`。生成的 public/index.html 包含运行所需资源。部署时只发布 public 目录。Three.js 的许可声明见 [THREE-LICENSE.txt](src/THREE-LICENSE.txt)。
+编辑 src/index.html 后，在仓库根目录执行 `node build.cjs`。生成的 public/index.html 包含运行所需资源。静态页面只发布 public 目录。Cloudflare Pages 通过 functions/rooms 和 GAME 服务绑定连接 server/rooms.mjs。Three.js 的许可声明见 [THREE-LICENSE.txt](src/THREE-LICENSE.txt)。
+

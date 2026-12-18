@@ -1,0 +1,142 @@
+// Online exploration. Only validated pose snapshots and public nicknames leave this client.
+const room={ws:null,id:0,code:'',peers:new Map(),last:'',next:0,joined:false}
+function roomPanel(open){
+ $('choices').hidden=open
+ $('lobby').hidden=!open
+ $('roomStatus').textContent=''
+ $('intro').textContent=open?'邀请同学一起探索校园，最多 4 人。球场独立计分。':instructions
+}
+function roomCount(){
+ const text=room.code+'　·　'+(1+room.peers.size)+'/4 人'
+ $('roomHud').textContent='联机　'+text+'　 Esc 邀请'
+ $('roomStatus').textContent='房间 '+text
+}
+function removeMate(id){
+ const m=room.peers.get(id)
+ if(!m)return
+ S.remove(m.g)
+ m.g.traverse(o=>{if(o.material){o.material.map?.dispose();o.material.dispose();if(o.geometry!==geo)o.geometry.dispose()}})
+ room.peers.delete(id)
+}
+function leaveRoom(){
+ const ws=room.ws
+ room.ws=null;room.id=0;room.joined=false
+ ws?.close()
+ for(const id of room.peers.keys())removeMate(id)
+ $('roomHud').hidden=$('invite').hidden=$('roomReady').hidden=true
+ $('roomForm').hidden=false
+ $('makeRoom').disabled=$('joinRoom').disabled=false
+ $('multi').hidden=started
+ $('home').textContent='返回主菜单'
+}
+function addMate({id,name,state}){
+ if(room.peers.has(id))removeMate(id)
+ const g=new T.Group(),body=new T.Group(),limbs=[]
+ S.add(g);g.add(body)
+ const shirt=[0,0x297cba,0xe46e39,0x23a877,0xb071e0][id]
+ const box=(x,y,z,w,h,d,color)=>mesh(body,x,y,z,w,h,d,color)
+ box(0,.942,0,.385,.55,.24,shirt)
+ box(0,1.436,0,.385,.398,.365,skinTone)
+ box(0,1.632,0,.398,.102,.38,0x342941)
+ box(0,1.525,.16,.397,.18,.09,0x342941)
+ for(let side of [-1,1]){
+  box(side*.085,1.448,-.185,.038,.038,.012,ink)
+  for(let arm of [false,true]){
+   const part=new T.Group();body.add(part);limbs.push(part)
+   part.position.set(side*(arm?.267:.105),arm?1.19:.68,0)
+   mesh(part,0,-.21,0,.139,.427,.173,arm?shirt:0x283759)
+   mesh(part,0,arm?-.487:-.515,0,.14,arm?.15:.24,.175,arm?skinTone:0x394975)
+   if(!arm)mesh(part,0,-.622,-.04,.155,.11,.246,ivory)
+  }
+ }
+ const tag=sign(name,0,1.92,0,1.1,.22,0,'#173449','#bbffeb',g)
+ const mate={g,body,limbs,tag,state:null,to:new V(),name,action:-1}
+ room.peers.set(id,mate);g.visible=false
+ if(state)setMate(id,state)
+}
+function setMate(id,state){
+ const m=room.peers.get(id)
+ if(!m)return
+ m.to.set(state[1],state[2],state[3])
+ if(!m.state||m.state[0]!==state[0]||m.g.position.distanceTo(m.to)>3)m.g.position.copy(m.to)
+ m.state=state
+ const suffix=['',' · 持球',' · 挂筐',' · 网球',' · 暂停'][state[6]]+(state[7]?' · '+state[7]+'分':'')
+ if(m.suffix!==suffix){m.tag.write(m.name+suffix);m.suffix=suffix}
+}
+function sendPose(){
+ if(!room.joined||room.ws?.readyState!==1||room.ws.bufferedAmount>4096)return
+ const str=JSON.stringify([level,p.x,p.y,p.z,yaw%(Math.PI*2),playerHeight,!running?4:dunk?2:carried?1:tennis.bat?3:0,points].map(n=>Math.round(n*1000)/1000))
+ if(str!==room.last){room.ws.send(str);room.last=str}
+}
+function onlineFrame(dt,t){
+ if(!room.joined)return
+ if(t>=room.next){room.next=t+.085;sendPose()}
+ for(const {g,body,tag,limbs,state,to} of room.peers.values()){
+  g.visible=!!state&&state[0]===level
+  if(!g.visible)continue
+  const moving=g.position.distanceToSquared(to)>.002
+  g.position.lerp(to,1-Math.exp(-16*dt))
+  body.rotation.y=state[4];body.scale.y=state[5]/1.52
+  tag.position.y=1.92*body.scale.y;tag.quaternion.copy(C.quaternion)
+  limbs.forEach((limb,i)=>limb.rotation.x=i%2&&state[6]===2?2.9:i%2&&state[6]===1?1.15:moving?Math.sin(t*12)*.56*[1,-1,-1,1][i]:0)
+ }
+}
+function connectRoom(create){
+ const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+ const code=create?Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>chars[n%32]).join(''):$('roomCode').value.trim().toUpperCase()
+ if(!/^[A-Z2-9]{8}$/.test(code)){$('roomStatus').textContent='请输入 8 位房间码';return}
+ const name=$('roomName').value.trim()||'同学'
+ leaveRoom()
+ room.last='';room.next=0;room.code=code
+ $('makeRoom').disabled=$('joinRoom').disabled=true
+ $('roomStatus').textContent='正在连接房间…'
+ const ws=new WebSocket('wss://dorm-world-dove873.pages.dev/rooms/'+code+'?new='+(create?1:0)+'&name='+encodeURIComponent(name))
+ room.ws=ws
+ const timer=setTimeout(()=>{if(ws===room.ws&&!room.id)ws.close()},15000)
+ ws.onmessage=e=>{
+  if(ws!==room.ws)return
+  const msg=JSON.parse(e.data)
+  if(msg.type==='hello'){
+   clearTimeout(timer);room.id=msg.id
+   $('roomCode').value=code
+   $('roomForm').hidden=true;$('roomReady').hidden=false
+   msg.others.forEach(addMate)
+  }else if(msg.type==='move'){setMate(msg.id,msg.state);return}
+  else if(msg.type==='enter')addMate(msg.player)
+  else if(msg.type==='leave')removeMate(msg.id)
+  roomCount()
+ }
+ ws.onclose=e=>{
+  clearTimeout(timer)
+  if(ws!==room.ws)return
+  const playing=room.joined
+  leaveRoom()
+  if(playing){say('联机已断开，已切换为单人探索');$('roomHud').hidden=false;$('roomHud').textContent='已断线 · 返回主菜单重新加入'}
+  else $('roomStatus').textContent=e.reason||'连接失败，请检查网络后重试'
+ }
+}
+async function copyRoom(){
+ const url=new URL(location.protocol==='file:'?'https://dorm-world-dove873.pages.dev/':location.href)
+ url.hash='room='+room.code
+ try{await navigator.clipboard.writeText(url.href);$('roomStatus').textContent='已复制邀请链接 · '+room.code;$('invite').textContent='已复制 · '+room.code}
+ catch{prompt('复制邀请链接',url.href)}
+}
+$('copyRoom').onclick=$('invite').onclick=copyRoom
+$('multi').onclick=()=>roomPanel(true)
+$('makeRoom').onclick=()=>connectRoom(true)
+$('joinRoom').onclick=()=>connectRoom(false)
+$('backRoom').onclick=()=>{leaveRoom();roomPanel(false)}
+$('enterRoom').onclick=()=>{
+ if(!room.id)return
+ roomPanel(false);launch(true)
+ room.joined=true
+ $('roomHud').hidden=false;$('home').textContent='离开房间'
+ setFloor(1);p.set(-16+(room.id%2?.81:-.81),0,room.id>2?-2.35:-.48)
+ yaw=0;pitch=0;sendPose();roomCount()
+ say('已进入 T3 大厅 · 按 Esc 可复制邀请链接')
+}
+$('home').onclick=()=>{leaveRoom();front()}
+if(/^#room=[A-Z2-9]{8}$/.test(location.hash)){
+ $('roomCode').value=location.hash.slice(6);roomPanel(true)
+}
+window.addEventListener('pagehide',leaveRoom)
