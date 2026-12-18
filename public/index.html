@@ -1960,7 +1960,9 @@ function ballAim(){
   let d=p.distanceTo(b.m.position)
   if(d>=closest||b.v.length()>2.2)continue
   if(room.joined){
-   const state=room.world.balls[balls.indexOf(b)]
+   const index=balls.indexOf(b),d=room.world.duel
+   if(d&&d.ids.includes(room.id)!==(index===d.ball))continue
+   const state=room.world.balls[index]
    if(state.owner)continue
    if(Math.hypot(...state.v)>=2.3&&(state.shooter===room.id||state.q[1]>=p.y+2.1||
     Math.hypot(state.q[0]-p.x,state.q[1]-p.y-1,state.q[2]-p.z)>=1.55))continue
@@ -1975,7 +1977,7 @@ function shotPlan(){
  const start=releasePoint.clone().applyQuaternion(C.quaternion).add(C.position)
  const dir=C.getWorldDirection(new V())
  let target=null,best=1,nearest=Infinity
- for(const h of hoops){
+ for(const h of playableHoops()){
   const dx=h.x-C.position.x,dz=h.z-C.position.z,d=Math.hypot(dx,dz)
   nearest=Math.min(nearest,d)
   if(d<1.05||d>16||dz*h.s<-.1)continue
@@ -2067,9 +2069,13 @@ let dunk=null,follow=0,dribble=0,dribbleSide=1,handOffset=1,gather=0
 const momentum=new V(),takeoff=new V()
 let coastTime=0
 const ease=t=>t*t*(3-2*t)
+function playableHoops(){
+ const d=room.joined&&room.world.duel
+ return d&&d.ids.includes(room.id)?[hoops[d.hoop]]:hoops
+}
 function nearRim(){
  const v=ground?momentum:takeoff
- for(const h of hoops){
+ for(const h of playableHoops()){
   const dx=h.x-p.x,dz=h.z-p.z,d=Math.hypot(dx,dz)
   const approach=Math.max(0,(dx*v.x+dz*v.z)/Math.max(.01,d))
   if(d<2.15+Math.min(4.5,approach*.8)&&dz*h.s>-.15)return h
@@ -2181,7 +2187,7 @@ function tickTrick(dt){
 function spinAngle(){return trick?.spin?trick.dir*2*Math.PI*ease(trick.u):0}
 function trickBall(pos,spin,from,u){
  const cross=1-2*smoothRange(u,.13,.87),dip=4*u*(1-u)
- if(spin)pos.set(.34*from*cross,.99-.32*dip,-.48-.11*dip)
+ if(spin)pos.set(.4*from*cross,.99-.32*dip,-.48+.25*dip)
  else pos.set(.43*from*cross,.12+.94*(1-4*Math.min(u,1-u)**2),-.46+.42*dip)
  return pos
 }
@@ -2198,7 +2204,7 @@ function trickPose(ball){
   bone(thigh,hip,knee);bone(shin,knee,ankle)
   shoe.position.copy(ankle);shoe.position.z-=.055
  }
- const local=v=>C.worldToLocal(v.applyAxisAngle(new V(0,1,0),yaw+spinAngle()).add(p))
+ const local=v=>C.worldToLocal(v.applyAxisAngle(new V(0,1,0),yaw).add(p))
  ball.copy(local(q.clone()));palmBall.rotation.z=from*u*2*Math.PI
  wrists.forEach((pose,i)=>{
   const side=2*i-1,reach=spin?1:1-smoothRange(Math.abs(u-(side===from?0:1)),.1,.44)
@@ -2731,7 +2737,7 @@ function removeMate(id){
 function leaveRoom(){
  const ws=room.ws
  if(room.joined){
-  stopTrick();applyLights(room.previousNight);room.releasing=false;extraBall.visible=false;dunk=null;chargeStart=null
+  roundMove=null;stopTrick();applyLights(room.previousNight);room.releasing=false;extraBall.visible=false;dunk=null;chargeStart=null
   balls.forEach(putBack);leaveTennis();points=0;follow=0
   cars.forEach(c=>{c.phase='idle';c.at=Math.round(c.at);c.opening=0})
   room.joined=false;setFloor(level)
@@ -2919,8 +2925,12 @@ function syncCars(){
  })
 }
 function receiveWorld({data,note,id,action}){
+ const prev=room.world?.duel
  room.world=data
  if(!room.joined)return
+ const duel=myDuel()
+ if(!duel)roundMove=null
+ else if(!prev||prev.round!==duel.round)beginRound(duel)
  if(night!==data.night)applyLights(data.night)
  const mate=room.peers.get(id)
  if(mate&&action){mate.motion=action;mate.until=performance.now()+360}
@@ -2948,6 +2958,7 @@ function sharedBasket(dt){
   $('total').textContent='篮球　'+Object.entries(scores).map(([id,n])=>playerLabel(+id)+' '+n).join(' · ')
   if(!carried&&!dunk)$('action').textContent='E 拾球或接传球 · 短按左键传球，长按蓄力'
  }
+ if(onCourt())duelHud()
  states.forEach((b,i)=>{
   const {m,shadow}=balls[i]
   const mate=room.peers.get(b.owner)
@@ -3052,6 +3063,70 @@ function animateMate(m,t,moving){
  })
 }
 
+let roundMove=null
+function myDuel(){
+ const d=room.world?.duel
+ return d?.ids.includes(room.id)?d:null
+}
+function duelBusy(){return !!roundMove||myDuel()?.lock>0}
+function opponent(){
+ let target=0,best=Infinity
+ for(const [id,m] of room.peers){
+  if(m.state?.[0]!==1||m.state[6]===4)continue
+  const same=hoops.some((h,n)=>n%2===0&&[p,m.to].every(q=>Math.abs(q.x-h.x)<=8&&Math.abs(q.z-h.z-12.425)<=15))
+  if(!same)continue
+  const delta=m.to.clone().add(new V(0,1,0)).sub(C.position)
+  const depth=delta.dot(ray.ray.direction)
+  const miss=delta.addScaledVector(ray.ray.direction,-depth).length()
+  if(depth>0&&miss<.87+depth*.034&&depth<best){target=id;best=depth}
+ }
+ return target
+}
+function duelKey(code){
+ const inv=room.world.invite
+ if(code==='KeyN'&&myDuel()){command('quit',0);return true}
+ if(inv?.ids[1]===room.id&&['KeyY','KeyN'].includes(code)){
+  command(code==='KeyY'?'accept':'decline',inv.ids[0]);return true
+ }
+ if(code==='KeyG'&&!inv&&!room.world.duel){
+  const id=opponent()
+  if(id)command('invite',id)
+  else say('请对准同一片篮球场内的同学')
+  return true
+ }
+ return false
+}
+function beginRound(d){
+ const h=hoops[d.hoop],attack=d.attack===room.id
+ const face=(attack?h.s:-h.s)>0?Math.PI:0
+ roundMove={start:performance.now(),from:p.clone(),to:new V(h.x,0,h.z-h.s*(attack?6.81:4.7)),
+  yaw,pitch,turn:Math.atan2(Math.sin(face-yaw),Math.cos(face-yaw)),attack}
+ stopTrick();dunk=null;follow=0;chargeStart=null;room.releasing=false
+ momentum.set(0,0,0);takeoff.set(0,0,0);keys={};vy=0;ground=true
+}
+function moveRound(){
+ const m=roundMove
+ if(!m)return
+ const t=smoothRange(performance.now()-m.start,100,1000)
+ p.lerpVectors(m.from,m.to,t)
+ p.x+=(m.attack?1:-1)*.65*Math.sin(Math.PI*t)
+ yaw=m.yaw+m.turn*t;pitch=m.pitch+((m.attack?.17:-.08)-m.pitch)*t
+ if(t===1)roundMove=null
+}
+function duelHud(){
+ const d=myDuel(),inv=room.world.invite
+ if(d){
+  $('total').textContent='半场单挑　'+d.ids.map(id=>playerLabel(id)+' '+d.score[id]).join(' : ')
+  const role=duelBusy()?(d.attack===room.id?'你发球 · 弧顶就位':'你防守 · 弧内就位'):
+   carried?'进攻 · 对准比赛篮筐投篮':room.world.balls[d.ball].owner?'空格跳起封盖 · E 接球':'E 抢篮板'
+  $('action').textContent=role+'　·　N 结束对战'
+ }else if(inv?.ids.includes(room.id)){
+  $('action').textContent=inv.ids[0]===room.id?'等待对方接受单挑…':playerLabel(inv.ids[0])+' 邀你单挑 · Y 接受 / N 拒绝'
+ }else if(!room.world.duel&&!inv&&opponent()){
+  $('action').textContent='G 邀请 '+playerLabel(opponent())+' 单挑'
+ }
+}
+
 document.onpointerlockchange=()=>{if(!document.pointerLockElement)pause()}
 onblur=()=>{if(running){document.exitPointerLock();pause()}}
 onkeydown=e=>{if(!running||huntKeys(e))return;keys[e.code]=true;if(e.repeat)return;
@@ -3059,6 +3134,8 @@ if(e.code==='CapsLock'){e.preventDefault();return}
 if(e.code=='Escape'){document.exitPointerLock();pause()}
 let car=inside()
 if(car&&/^[1-9]$/.test(e.key)){choose(car,+e.key);return}
+if(room.joined&&onCourt()&&duelKey(e.code))return
+if(room.joined&&duelBusy())return
 if(e.code==='KeyF'||e.code==='KeyX'){startTrick(e.code==='KeyF');return}
 if(trick&&e.code==='Space')stopTrick()
 if(e.code==='KeyQ'&&!trick&&carried&&ground&&chargeStart===null){dribbleSide*=-1;dribble=0;return}
@@ -3066,7 +3143,7 @@ if(e.code==='KeyQ'&&!trick&&carried&&ground&&chargeStart===null){dribbleSide*=-1
 if(e.code==='KeyE'&&onCourt()){focus=null;ballAim();focus?.act();return}
 if(e.code=='KeyR'){if(match.won){stopTrick();reset()}else say('挑战中按 Esc 可重新开局')};if(e.code=='KeyL')lights();if(e.code=='KeyE'&&focus&&!focus.done)focus.act();if(e.code=='Space'&&playerHeight>1.5&&ground&&!inside()&&!onStairs(p)){takeoff.copy(momentum);jumpingOut=balconyJump();vy=jumpingOut?6.18:4.65;ground=false}if('1234'.includes(e.key))hot(+e.key-1)}
 onkeyup=e=>{keys[e.code]=false;if(e.code==='Tab')$('log').hidden=true};
-onmousemove=e=>{if(running&&!warp&&pin===null&&(document.pointerLockElement||drag||freeHang())){yaw-=e.movementX*.0026;pitch-=e.movementY*.0026;if(drag)drag.moved=true}}
+onmousemove=e=>{if(running&&!warp&&pin===null&&!(room.joined&&duelBusy())&&(document.pointerLockElement||drag||freeHang())){yaw-=e.movementX*.0026;pitch-=e.movementY*.0026;if(drag)drag.moved=true}}
 onwheel=e=>{if(running)hot(slot+Math.sign(e.deltaY))}
 oncontextmenu=e=>e.preventDefault();
 const ray=new T.Raycaster(),ghost=new T.LineSegments(new T.EdgesGeometry(geo),new T.LineBasicMaterial({color:0xffdd77}));S.add(ghost);ghost.scale.setScalar(.304);
@@ -3096,7 +3173,7 @@ let b=new T.Box3().setFromCenterAndSize(q,new V(.299,.299,.299));
 if(Math.abs(q.x)>2||q.z< -2.9||q.z>2.85||q.y>3.1||b.intersectsBox(body(p))||walls.some(w=>w.intersectsBox(b))||targets.some(t=>!t.done&&b.distanceToPoint(t.pos)<.16))return say('这里放不下，试试对准地板或方块边缘');
 b.level=level;b.obj=mesh(S,...q.toArray(),.298,.298,.298,colors[slot]);walls.push(b);blocks.push(b)}
 onmousedown=e=>{
- if(!running||dunk)return
+ if(!running||dunk||room.joined&&duelBusy())return
  if(trick&&e.button===0)stopTrick()
  if(onTennis()&&tennis.bat){if(e.button===0)swingBat();return}
  if(carried){
@@ -3120,6 +3197,7 @@ function balconyJump(){
 }
 const sprintSpeed=4.45*1.15,walkSpeed=sprintSpeed*.8;
 function step(dt){if(warp||pin!==null)return;
+ if(room.joined&&duelBusy())return moveRound()
  if(dunk)return moveDunk(dt)
  if(jumpingOut){
   vy-=12*dt;p.y+=vy*dt
@@ -3187,9 +3265,8 @@ hand.visible=running;hand.position.set(.24*C.aspect,-.269+(keys.KeyW||keys.KeyA|
 if(running){animateDoors(dt);moveCars(dt);entrances(dt);for(let i=0;i<3;i++)step(dt/3);tickTrick(dt);updateEye(dt);
 let status=playerHeight<1.51?'▼ 下蹲':keys.CapsLock?'» 加速中':'';
 if($('stance').textContent!==status)$('stance').textContent=status;const dip=trick?Math.sin(Math.PI*trick.u)**2:0
-if(trick)C.position.y-=dip*(trick.spin?.11:.265)
-const glance=trick&&!trick.spin?pitch+(-1.38-pitch)*dip:pitch
-C.rotation.set(glance,yaw+spinAngle(),trick?.spin?trick.dir*.085*dip:0,'YXZ');C.updateMatrixWorld();aim();sports(Math.min(.12,frameTime));huntTick(Math.min(.3,frameTime),t)}
+if(trick&&!trick.spin)C.position.y-=dip*.19
+C.rotation.set(pitch,yaw,0,'YXZ');C.updateMatrixWorld();aim();sports(Math.min(.12,frameTime));huntTick(Math.min(.3,frameTime),t)}
 else {arms.visible=arcPreview.visible=palmBall.visible=bat.visible=serveBall.visible=gripArm.visible=tossArm.visible=false;spirit.visible=ownerTag.visible=spiritTag.visible=false;if(level===2&&!match.lost){C.position.copy(start232.point);C.position.y+=1.44;C.rotation.set(start232.pitch,start232.yaw,0,"YXZ")}ghost.visible=false}
 parts.forEach((g,i)=>g.rotation.set(0,.11*Math.sin(t+i),-.16+.045*Math.sin(t*2+i)));
 stars.forEach(({g,y})=>{g.rotation.y=running?t*1.6:-.4;g.visible=running&&!targets[3+stars.findIndex(a=>a.g===g)].done;g.position.y=y+.052*Math.sin(t*2.6)});

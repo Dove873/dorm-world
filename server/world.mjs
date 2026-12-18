@@ -8,14 +8,53 @@ const inside=(c,x,z)=>x>=-20.08&&x< -17.995&&Math.abs(z-c.z)<1.044
 const threshold=(c,x,z)=>Math.abs(x+17.83)<.26&&Math.abs(z-c.z)<.97
 const inBB=(x,z)=>x>=11.85&&x<=46&&z>=-59&&z<=5.1
 const side=x=>x<23?0:1
+function courtAt(a){
+ if(!a||a[0]!==1)return -1
+ return hoops.findIndex((h,i)=>i%2===0&&Math.abs(a[1]-h.x)<=8&&Math.abs(a[3]-h.z-12.425)<=15)
+}
 export class World{
  constructor(emit){
   this.emit=emit
   this.players=new Map()
-  this.data={night:false,doors:{},cars:[car(.604,1),car(-2.64,5)],balls:hoops.map((_,i)=>fresh(i)),courts:[court(11.25),court(22.75)],scores:{}}
+  this.data={invite:null,duel:null,night:false,doors:{},cars:[car(.604,1),car(-2.64,5)],balls:hoops.map((_,i)=>fresh(i)),courts:[court(11.25),court(22.75)],scores:{}}
  }
  join(id){this.data.scores[id]=0}
+ cancel(id){
+  const d=this.data.duel
+  if(this.data.invite?.ids.includes(id))this.data.invite=null
+  if(d?.ids.includes(id)){
+   this.data.balls[d.ball]=fresh(d.ball)
+   this.data.duel=null
+  }
+ }
+ restart(id){
+  const d=this.data.duel
+  d.round++;d.attack=id;d.lock=1.05
+  this.data.balls[d.ball]={owner:id,q:[...hoops[d.ball].home],v:[0,0,0]}
+ }
+ challenge(id,op,i){
+  const data=this.data,inv=data.invite,d=data.duel
+  const court=courtAt(this.players.get(id))
+  if(op==='quit'&&d?.ids.includes(id)){this.cancel(id);return this.emit('单挑结束')}
+  if(d||court<0)return
+  if(op==='invite'&&!inv&&i!==id&&courtAt(this.players.get(i))===court){
+   data.invite={ids:[id,i],court,left:15}
+   return this.emit()
+  }
+  if(!inv||inv.ids[1]!==id||inv.ids[0]!==i||court!==inv.court)return
+  if(op==='decline'){data.invite=null;return this.emit('已拒绝邀请')}
+  if(op!=='accept')return
+  data.invite=null
+  const player=this.players.get(i)
+  const hoop=court+Number(player[3]>hoops[court].z+12.425)
+  const ball=[hoop,hoop^1].find(n=>!data.balls[n].owner||inv.ids.includes(data.balls[n].owner))
+  if(ball===undefined)return this.emit('场内篮球都在使用中')
+  for(const pid of inv.ids)this.release(pid)
+  data.duel={ids:inv.ids,ball,hoop,court,round:0,score:{[id]:0,[i]:0}}
+  this.restart(i);this.emit('半场单挑开始')
+ }
  leave(id){
+  this.cancel(id)
   this.players.delete(id)
   delete this.data.scores[id]
   for(const c of this.data.cars)c.riders=c.riders.filter(n=>n!==id)
@@ -33,6 +72,10 @@ export class World{
  }
  pose(id,a){
   this.players.set(id,a)
+  const session=this.data.duel||this.data.invite
+  if(session?.ids.includes(id)&&courtAt(a)!==session.court){
+   this.cancel(id);this.emit('离开球场，单挑已取消')
+  }
   const [f,x,,z]=a
   for(const c of this.data.cars)if(c.riders.includes(id)&&!inside(c,x,z))c.riders=c.riders.filter(n=>n!==id)
   if(f!==1||(!inBB(x,z)&&this.data.balls.some(b=>b.owner===id))||
@@ -72,6 +115,13 @@ export class World{
    return this.emit()
   }
   if(floor!==1)return
+  if(['invite','accept','decline','quit'].includes(op))return this.challenge(id,op,i)
+  const duel=this.data.duel
+  if(duel&&['take','shot','dunk'].includes(op)){
+   if(duel.ids.includes(id)){
+    if(i!==duel.ball||duel.lock>0||op==='dunk'&&args[0]!==duel.hoop)return
+   }else if(i===duel.ball)return
+  }
   const b=balls[i]
   if(b&&inBB(x,z)){
    if(op==='take'&&!b.owner&&!balls.some(o=>o.owner===id)&&dist(pos,b.q)<2.65&&
@@ -150,6 +200,24 @@ export class World{
  }
  basket(b,i,h){
   const add=simulateBasket(b,h)
+  const d=this.data.duel
+  if(d&&i===d.ball){
+   const next=d.ids.find(id=>id!==b.shooter)
+   const guard=this.players.get(next)
+   if(!add&&b.live&&guard&&guard[2]>.14&&Math.hypot(b.q[0]-guard[1],b.q[2]-guard[3])<.72&&
+      b.q[1]>guard[2]+.7&&b.q[1]<guard[2]+2.1){
+    b.live=false;b.v=[-b.v[0]*.4,-2,-b.v[2]*.4]
+    this.emit('封盖！',next)
+   }
+   if(add===-1||courtAt([1,...b.q])!==d.court){
+    this.restart(next);return this.emit('出界 · 交换球权')
+   }
+   if(add>0){
+    const h=hoops[d.hoop]
+    if(Math.hypot(b.q[0]-h.x,b.q[2]-h.z)>.3){this.restart(next);return this.emit('非比赛篮筐 · 交换球权')}
+    d.score[b.shooter]+=add;this.restart(next)
+   }
+  }
   if(add===-1)this.data.balls[i]=fresh(i)
   else if(add>0){
    this.data.scores[b.shooter]+=add
@@ -176,9 +244,13 @@ export class World{
   }
  }
  active(){
+  if(this.data.invite||this.data.duel?.lock>0)return true
   return this.data.balls.some(b=>b.v.some(Boolean))||this.data.courts.some(t=>t.q)||this.data.cars.some(c=>c.phase!=='idle')
  }
  tick(dt){
+  const {invite,duel}=this.data
+  if(invite&&(invite.left-=dt)<=0){this.data.invite=null;this.emit('邀请已过期')}
+  if(duel?.lock>0&&(duel.lock=Math.max(0,duel.lock-dt))===0)this.emit()
   const {cars,courts,balls}=this.data
   for(const c of cars)if(c.phase!=='idle')this.lift(c,dt)
   const steps=Math.ceil(dt*240)

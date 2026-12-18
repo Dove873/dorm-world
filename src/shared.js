@@ -49,8 +49,12 @@ function syncCars(){
  })
 }
 function receiveWorld({data,note,id,action}){
+ const prev=room.world?.duel
  room.world=data
  if(!room.joined)return
+ const duel=myDuel()
+ if(!duel)roundMove=null
+ else if(!prev||prev.round!==duel.round)beginRound(duel)
  if(night!==data.night)applyLights(data.night)
  const mate=room.peers.get(id)
  if(mate&&action){mate.motion=action;mate.until=performance.now()+360}
@@ -78,6 +82,7 @@ function sharedBasket(dt){
   $('total').textContent='篮球　'+Object.entries(scores).map(([id,n])=>playerLabel(+id)+' '+n).join(' · ')
   if(!carried&&!dunk)$('action').textContent='E 拾球或接传球 · 短按左键传球，长按蓄力'
  }
+ if(onCourt())duelHud()
  states.forEach((b,i)=>{
   const {m,shadow}=balls[i]
   const mate=room.peers.get(b.owner)
@@ -180,4 +185,68 @@ function animateMate(m,t,moving){
    else if(court){arm.rotation.x=i===3?1.02+1.12*swing:lime.visible?1.2:.32;arm.rotation.z=i===3?.25-1.4*swing:0}
   }
  })
+}
+
+let roundMove=null
+function myDuel(){
+ const d=room.world?.duel
+ return d?.ids.includes(room.id)?d:null
+}
+function duelBusy(){return !!roundMove||myDuel()?.lock>0}
+function opponent(){
+ let target=0,best=Infinity
+ for(const [id,m] of room.peers){
+  if(m.state?.[0]!==1||m.state[6]===4)continue
+  const same=hoops.some((h,n)=>n%2===0&&[p,m.to].every(q=>Math.abs(q.x-h.x)<=8&&Math.abs(q.z-h.z-12.425)<=15))
+  if(!same)continue
+  const delta=m.to.clone().add(new V(0,1,0)).sub(C.position)
+  const depth=delta.dot(ray.ray.direction)
+  const miss=delta.addScaledVector(ray.ray.direction,-depth).length()
+  if(depth>0&&miss<.87+depth*.034&&depth<best){target=id;best=depth}
+ }
+ return target
+}
+function duelKey(code){
+ const inv=room.world.invite
+ if(code==='KeyN'&&myDuel()){command('quit',0);return true}
+ if(inv?.ids[1]===room.id&&['KeyY','KeyN'].includes(code)){
+  command(code==='KeyY'?'accept':'decline',inv.ids[0]);return true
+ }
+ if(code==='KeyG'&&!inv&&!room.world.duel){
+  const id=opponent()
+  if(id)command('invite',id)
+  else say('请对准同一片篮球场内的同学')
+  return true
+ }
+ return false
+}
+function beginRound(d){
+ const h=hoops[d.hoop],attack=d.attack===room.id
+ const face=(attack?h.s:-h.s)>0?Math.PI:0
+ roundMove={start:performance.now(),from:p.clone(),to:new V(h.x,0,h.z-h.s*(attack?6.81:4.7)),
+  yaw,pitch,turn:Math.atan2(Math.sin(face-yaw),Math.cos(face-yaw)),attack}
+ stopTrick();dunk=null;follow=0;chargeStart=null;room.releasing=false
+ momentum.set(0,0,0);takeoff.set(0,0,0);keys={};vy=0;ground=true
+}
+function moveRound(){
+ const m=roundMove
+ if(!m)return
+ const t=smoothRange(performance.now()-m.start,100,1000)
+ p.lerpVectors(m.from,m.to,t)
+ p.x+=(m.attack?1:-1)*.65*Math.sin(Math.PI*t)
+ yaw=m.yaw+m.turn*t;pitch=m.pitch+((m.attack?.17:-.08)-m.pitch)*t
+ if(t===1)roundMove=null
+}
+function duelHud(){
+ const d=myDuel(),inv=room.world.invite
+ if(d){
+  $('total').textContent='半场单挑　'+d.ids.map(id=>playerLabel(id)+' '+d.score[id]).join(' : ')
+  const role=duelBusy()?(d.attack===room.id?'你发球 · 弧顶就位':'你防守 · 弧内就位'):
+   carried?'进攻 · 对准比赛篮筐投篮':room.world.balls[d.ball].owner?'空格跳起封盖 · E 接球':'E 抢篮板'
+  $('action').textContent=role+'　·　N 结束对战'
+ }else if(inv?.ids.includes(room.id)){
+  $('action').textContent=inv.ids[0]===room.id?'等待对方接受单挑…':playerLabel(inv.ids[0])+' 邀你单挑 · Y 接受 / N 拒绝'
+ }else if(!room.world.duel&&!inv&&opponent()){
+  $('action').textContent='G 邀请 '+playerLabel(opponent())+' 单挑'
+ }
 }
