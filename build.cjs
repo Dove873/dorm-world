@@ -1,0 +1,8 @@
+const fs = require('node:fs')
+const read = name => fs.readFileSync('src/' + name, 'utf8')
+const tag = '<script src="three.min.js"></script>'
+const source = read('index.html')
+if (!source.includes(tag)) throw new Error('未找到 Three.js 脚本标签')
+const game = source.replace(tag, () => '<script>/*' + read('THREE-LICENSE.txt') + '*/\n' + read('three.min.js') + '\n</script>')
+fs.mkdirSync('public', { recursive: true })
+fs.writeFileSync('public/index.html', game)
