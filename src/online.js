@@ -19,7 +19,7 @@ function removeMate(id){
 function leaveRoom(){
  const ws=room.ws
  if(room.joined){
-  stopTrick();applyLights(room.previousNight);room.releasing=false;extraBall.visible=false;dunk=null;chargeStart=null
+  roundMove=null;stopTrick();applyLights(room.previousNight);room.releasing=false;extraBall.visible=false;dunk=null;chargeStart=null
   balls.forEach(putBack);leaveTennis();points=0;follow=0
   cars.forEach(c=>{c.phase='idle';c.at=Math.round(c.at);c.opening=0})
   room.joined=false;setFloor(level)
