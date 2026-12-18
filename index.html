@@ -48,15 +48,38 @@ main{max-height:100vh;overflow:auto;padding:20px 12px 22px 0}
 .credits{width:min(345px,84vw);border-top:1px solid #aed7ff42;padding-top:10px;font-size:14px;color:#f1f6ff;line-height:1.75}
 .credits span{display:inline-block;width:5.4em;color:#96f2dc;letter-spacing:.06em}
 @media(max-height:600px){#intro,footer{margin:8px 0}main{padding-block:10px}.credits{padding-top:5px;line-height:1.5}}
+
+#lobby{width:min(345px,85vw);border-radius:12px;padding:16px;background:#101d32ed;border:1px solid #91efda66}
+#lobby input,#lobby button{display:block;width:100%;padding:10px 12px;margin:8px 0;font-size:16px;border-radius:6px;box-shadow:none}
+#lobby input{border:1px solid #65809d;background:#182840;color:white;user-select:text}
+#lobby button:disabled{opacity:.55}
+#lobby #backRoom{background:transparent;color:white}
+#lobby #makeRoom,#lobby #enterRoom{background:#91efda}
+#roomStatus{color:#ffdc8b;font-size:15px;overflow-wrap:anywhere}
+#roomHud{position:absolute;left:20px;bottom:84px;color:#acffe3;background:#112139e0;padding:9px 14px;border-radius:7px;font-size:14px}
+#choices #multi{background:#3d51a0}
 </style><body>
-<div id="hud"><div id="courtUI" hidden><b id="total"></b><div id="action"></div><div id="meter"><div id="power"></div><div id="sweet"></div></div></div><div id="book"></div><div id="danger"></div><div id="huntPanel" hidden></div><div id="log" hidden></div><div id="stance" style="position:absolute;left:21px;top:128px;color:#96f2dc;font-weight:bold"></div><div id="level">2 F</div><div id="travel"></div><div id="score"></div><div id="help">按住 CapsLock 加速　 Shift 下蹲　 E 开关门 / 互动　 L 开关灯　 R 回到起点　 Esc 暂停</div><svg id="aim" width="17" height="17" viewBox="0 0 18 18" style="filter:drop-shadow(0 1px 1px #101427)"><path d="M9 1v5m0 6v5M1 9h5m6 0h5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="9" r="1.1" fill="currentColor"/></svg><div id="tip"></div><div id="msg"></div><div id="bar"></div></div>
+<div id="hud"><div id="roomHud" hidden></div><div id="courtUI" hidden><b id="total"></b><div id="action"></div><div id="meter"><div id="power"></div><div id="sweet"></div></div></div><div id="book"></div><div id="danger"></div><div id="huntPanel" hidden></div><div id="log" hidden></div><div id="stance" style="position:absolute;left:21px;top:128px;color:#96f2dc;font-weight:bold"></div><div id="level">2 F</div><div id="travel"></div><div id="score"></div><div id="help">按住 CapsLock 加速　 Shift 下蹲　 E 开关门 / 互动　 L 开关灯　 R 回到起点　 Esc 暂停</div><svg id="aim" width="17" height="17" viewBox="0 0 18 18" style="filter:drop-shadow(0 1px 1px #101427)"><path d="M9 1v5m0 6v5M1 9h5m6 0h5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="9" r="1.1" fill="currentColor"/></svg><div id="tip"></div><div id="msg"></div><div id="bar"></div></div>
 <div id="menu"><main><small>✦　DORM LIFE　 /　 232</small><h1>寝室世界 <span>2.0</span></h1><h2>熄灯之前</h2><p id="intro">在 2–9 楼找旋涡门，按 E 穿越，3 秒内无法移动。<br>按住 Tab 查记录，推算 232 的三位密钥。<br>避开死神，在 232 门前按 E 解锁并进门。</p><div id="choices">
 <button id="free">探索模式 <span>自由穿越 · 无死神</span></button>
 <button id="play">游戏模式 <span>密钥挑战 · 死神追踪</span></button>
 <button id="again" hidden>重新开局</button>
+<button id="multi">多人联机 <span>2–4 人 · 一起探索</span></button>
+<button id="invite" hidden>复制邀请链接</button>
 <button id="options">设置 <span>移动速度 · 天气</span></button>
 <button id="home" hidden>返回主菜单</button>
 </div>
+<section id="lobby" hidden>
+<div id="roomForm">
+<label>昵称<input autocomplete="off" id="roomName" maxlength="12" placeholder="输入昵称（选填）"></label>
+<button id="makeRoom">创建房间</button>
+<label>收到邀请？<input autocomplete="off" id="roomCode" maxlength="8" placeholder="输入 8 位房间码"></label>
+<button id="joinRoom">加入房间</button>
+</div>
+<div id="roomStatus" role="status"></div>
+<div id="roomReady" hidden><button id="copyRoom">复制邀请链接</button><button id="enterRoom">进入 T3 大厅</button></div>
+<button id="backRoom">返回主菜单</button>
+</section>
 <section id="settings" hidden>
 <label>人物速度 <output id="speedText"></output><input id="pace" type="range" min=".5" max="2" step=".05" value="1"></label>
 <label>死神速度 <output id="chaseText"></output><input id="chase" type="range" min=".5" max="3" step=".05" value="1"></label>
@@ -2398,6 +2421,7 @@ const start232={point:new V(.018,0,-7.333),yaw:Math.PI,pitch:-.077};
 function reset(){if(carried)putBack(carried);dunk=null;follow=0;leaveTennis();jumpingOut=false;playerHeight=1.52;setFloor(2);p.copy(start232.point);yaw=start232.yaw;pitch=start232.pitch;vy=0;ground=true;for(let b of [...blocks])if(body(p).intersectsBox(b)){S.remove(b.obj);walls.splice(walls.indexOf(b),1);blocks.splice(blocks.indexOf(b),1)}}beginHunt()
 const instructions='自由探索宿舍与球场，或挑战 232 密钥。'
 function front(){
+ $('multi').hidden=false;$('roomHud').hidden=true
  started=false;explore=false;match.lost=false;reset()
  $('intro').textContent=instructions
  $('free').hidden=false;$('again').hidden=$('home').hidden=true
@@ -2406,12 +2430,14 @@ function front(){
 function pause(){
  if(!running)return
  if(dunk)dunk.held=false
+ $('invite').hidden=!room.joined;$('invite').textContent='复制邀请链接 · '+room.code
  for(let m of [gripArm,tossArm,bat,serveBall,arms,palmBall,arcPreview])m.visible=false
- chargeStart=null;$('again').hidden=false;$('log').hidden=true;running=false;keys={};drag=false
+ chargeStart=null;$('again').hidden=false;$('log').hidden=true;running=false;keys={};drag=false;sendPose()
  $('menu').style.display='flex';$('hud').style.display='none'
  $('play').textContent='继续游戏　▶';$('home').hidden=false;$('free').hidden=true
 }
 function launch(free){
+ $('multi').hidden=true
  explore=free;started=true;beginHunt();points=0;balls.forEach(putBack);leaveTennis();tennis.score=[0,0]
  if(explore){
   match.won=match.unlocked=true;refreshHunt()
@@ -2421,6 +2447,7 @@ function launch(free){
  say(explore?'233 旁走廊尽头可自由穿越　·　一楼可打篮球和网球':'按 E 穿越旋涡门，按住 Tab 查看线索')
 }
 function resumeGame(){
+ $('multi').hidden=true
  $('intro').innerHTML=explore?'探索模式　·　233 旁的穿越门可直达各楼宿舍门前。':'在 2–9 楼按 E 穿越，按住 Tab 查线索。<br>避开死神，解开 232 密钥。'
  running=true;$('menu').style.display='none';$('hud').style.display='block'
  try{R.domElement.requestPointerLock()?.catch(()=>say('按住鼠标拖动视角，也可用方向键'))}catch{}
@@ -2430,6 +2457,149 @@ $('free').onclick=()=>launch(true)
 $('play').onclick=()=>started&&!match.lost?resumeGame():launch(false)
 $('home').onclick=front
 front()
+
+// Online exploration. Only validated pose snapshots and public nicknames leave this client.
+const room={ws:null,id:0,code:'',peers:new Map(),last:'',next:0,joined:false}
+function roomPanel(open){
+ $('choices').hidden=open
+ $('lobby').hidden=!open
+ $('roomStatus').textContent=''
+ $('intro').textContent=open?'邀请同学一起探索校园，最多 4 人。球场独立计分。':instructions
+}
+function roomCount(){
+ const text=room.code+'　·　'+(1+room.peers.size)+'/4 人'
+ $('roomHud').textContent='联机　'+text+'　 Esc 邀请'
+ $('roomStatus').textContent='房间 '+text
+}
+function removeMate(id){
+ const m=room.peers.get(id)
+ if(!m)return
+ S.remove(m.g)
+ m.g.traverse(o=>{if(o.material){o.material.map?.dispose();o.material.dispose();if(o.geometry!==geo)o.geometry.dispose()}})
+ room.peers.delete(id)
+}
+function leaveRoom(){
+ const ws=room.ws
+ room.ws=null;room.id=0;room.joined=false
+ ws?.close()
+ for(const id of room.peers.keys())removeMate(id)
+ $('roomHud').hidden=$('invite').hidden=$('roomReady').hidden=true
+ $('roomForm').hidden=false
+ $('makeRoom').disabled=$('joinRoom').disabled=false
+ $('multi').hidden=started
+ $('home').textContent='返回主菜单'
+}
+function addMate({id,name,state}){
+ if(room.peers.has(id))removeMate(id)
+ const g=new T.Group(),body=new T.Group(),limbs=[]
+ S.add(g);g.add(body)
+ const shirt=[0,0x297cba,0xe46e39,0x23a877,0xb071e0][id]
+ const box=(x,y,z,w,h,d,color)=>mesh(body,x,y,z,w,h,d,color)
+ box(0,.942,0,.385,.55,.24,shirt)
+ box(0,1.436,0,.385,.398,.365,skinTone)
+ box(0,1.632,0,.398,.102,.38,0x342941)
+ box(0,1.525,.16,.397,.18,.09,0x342941)
+ for(let side of [-1,1]){
+  box(side*.085,1.448,-.185,.038,.038,.012,ink)
+  for(let arm of [false,true]){
+   const part=new T.Group();body.add(part);limbs.push(part)
+   part.position.set(side*(arm?.267:.105),arm?1.19:.68,0)
+   mesh(part,0,-.21,0,.139,.427,.173,arm?shirt:0x283759)
+   mesh(part,0,arm?-.487:-.515,0,.14,arm?.15:.24,.175,arm?skinTone:0x394975)
+   if(!arm)mesh(part,0,-.622,-.04,.155,.11,.246,ivory)
+  }
+ }
+ const tag=sign(name,0,1.92,0,1.1,.22,0,'#173449','#bbffeb',g)
+ const mate={g,body,limbs,tag,state:null,to:new V(),name,action:-1}
+ room.peers.set(id,mate);g.visible=false
+ if(state)setMate(id,state)
+}
+function setMate(id,state){
+ const m=room.peers.get(id)
+ if(!m)return
+ m.to.set(state[1],state[2],state[3])
+ if(!m.state||m.state[0]!==state[0]||m.g.position.distanceTo(m.to)>3)m.g.position.copy(m.to)
+ m.state=state
+ const suffix=['',' · 持球',' · 挂筐',' · 网球',' · 暂停'][state[6]]+(state[7]?' · '+state[7]+'分':'')
+ if(m.suffix!==suffix){m.tag.write(m.name+suffix);m.suffix=suffix}
+}
+function sendPose(){
+ if(!room.joined||room.ws?.readyState!==1||room.ws.bufferedAmount>4096)return
+ const str=JSON.stringify([level,p.x,p.y,p.z,yaw%(Math.PI*2),playerHeight,!running?4:dunk?2:carried?1:tennis.bat?3:0,points].map(n=>Math.round(n*1000)/1000))
+ if(str!==room.last){room.ws.send(str);room.last=str}
+}
+function onlineFrame(dt,t){
+ if(!room.joined)return
+ if(t>=room.next){room.next=t+.085;sendPose()}
+ for(const {g,body,tag,limbs,state,to} of room.peers.values()){
+  g.visible=!!state&&state[0]===level
+  if(!g.visible)continue
+  const moving=g.position.distanceToSquared(to)>.002
+  g.position.lerp(to,1-Math.exp(-16*dt))
+  body.rotation.y=state[4];body.scale.y=state[5]/1.52
+  tag.position.y=1.92*body.scale.y;tag.quaternion.copy(C.quaternion)
+  limbs.forEach((limb,i)=>limb.rotation.x=i%2&&state[6]===2?2.9:i%2&&state[6]===1?1.15:moving?Math.sin(t*12)*.56*[1,-1,-1,1][i]:0)
+ }
+}
+function connectRoom(create){
+ const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+ const code=create?Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>chars[n%32]).join(''):$('roomCode').value.trim().toUpperCase()
+ if(!/^[A-Z2-9]{8}$/.test(code)){$('roomStatus').textContent='请输入 8 位房间码';return}
+ const name=$('roomName').value.trim()||'同学'
+ leaveRoom()
+ room.last='';room.next=0;room.code=code
+ $('makeRoom').disabled=$('joinRoom').disabled=true
+ $('roomStatus').textContent='正在连接房间…'
+ const ws=new WebSocket('wss://dorm-world-dove873.pages.dev/rooms/'+code+'?new='+(create?1:0)+'&name='+encodeURIComponent(name))
+ room.ws=ws
+ const timer=setTimeout(()=>{if(ws===room.ws&&!room.id)ws.close()},15000)
+ ws.onmessage=e=>{
+  if(ws!==room.ws)return
+  const msg=JSON.parse(e.data)
+  if(msg.type==='hello'){
+   clearTimeout(timer);room.id=msg.id
+   $('roomCode').value=code
+   $('roomForm').hidden=true;$('roomReady').hidden=false
+   msg.others.forEach(addMate)
+  }else if(msg.type==='move'){setMate(msg.id,msg.state);return}
+  else if(msg.type==='enter')addMate(msg.player)
+  else if(msg.type==='leave')removeMate(msg.id)
+  roomCount()
+ }
+ ws.onclose=e=>{
+  clearTimeout(timer)
+  if(ws!==room.ws)return
+  const playing=room.joined
+  leaveRoom()
+  if(playing){say('联机已断开，已切换为单人探索');$('roomHud').hidden=false;$('roomHud').textContent='已断线 · 返回主菜单重新加入'}
+  else $('roomStatus').textContent=e.reason||'连接失败，请检查网络后重试'
+ }
+}
+async function copyRoom(){
+ const url=new URL(location.protocol==='file:'?'https://dorm-world-dove873.pages.dev/':location.href)
+ url.hash='room='+room.code
+ try{await navigator.clipboard.writeText(url.href);$('roomStatus').textContent='已复制邀请链接 · '+room.code;$('invite').textContent='已复制 · '+room.code}
+ catch{prompt('复制邀请链接',url.href)}
+}
+$('copyRoom').onclick=$('invite').onclick=copyRoom
+$('multi').onclick=()=>roomPanel(true)
+$('makeRoom').onclick=()=>connectRoom(true)
+$('joinRoom').onclick=()=>connectRoom(false)
+$('backRoom').onclick=()=>{leaveRoom();roomPanel(false)}
+$('enterRoom').onclick=()=>{
+ if(!room.id)return
+ roomPanel(false);launch(true)
+ room.joined=true
+ $('roomHud').hidden=false;$('home').textContent='离开房间'
+ setFloor(1);p.set(-16+(room.id%2?.81:-.81),0,room.id>2?-2.35:-.48)
+ yaw=0;pitch=0;sendPose();roomCount()
+ say('已进入 T3 大厅 · 按 Esc 可复制邀请链接')
+}
+$('home').onclick=()=>{leaveRoom();front()}
+if(/^#room=[A-Z2-9]{8}$/.test(location.hash)){
+ $('roomCode').value=location.hash.slice(6);roomPanel(true)
+}
+window.addEventListener('pagehide',leaveRoom)
 
 document.onpointerlockchange=()=>{if(!document.pointerLockElement)pause()}
 onblur=()=>{if(running){document.exitPointerLock();pause()}}
@@ -2536,7 +2706,7 @@ if($('stance').textContent!==status)$('stance').textContent=status;C.rotation.se
 else {arms.visible=arcPreview.visible=palmBall.visible=bat.visible=serveBall.visible=gripArm.visible=tossArm.visible=false;spirit.visible=ownerTag.visible=spiritTag.visible=false;if(level===2&&!match.lost){C.position.copy(start232.point);C.position.y+=1.44;C.rotation.set(start232.pitch,start232.yaw,0,"YXZ")}ghost.visible=false}
 parts.forEach((g,i)=>g.rotation.set(0,.11*Math.sin(t+i),-.16+.045*Math.sin(t*2+i)));
 stars.forEach(({g,y})=>{g.rotation.y=running?t*1.6:-.4;g.visible=running&&!targets[3+stars.findIndex(a=>a.g===g)].done;g.position.y=y+.052*Math.sin(t*2.6)});
-climate(t);skyMat.uniforms.time.value=t;R.render(S,C);requestAnimationFrame(draw)}requestAnimationFrame(draw)
+onlineFrame(dt,t);climate(t);skyMat.uniforms.time.value=t;R.render(S,C);requestAnimationFrame(draw)}requestAnimationFrame(draw)
 </script></body></html>
 
 
