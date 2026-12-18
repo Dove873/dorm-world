@@ -2007,16 +2007,20 @@ const wrists=[-1,1].map(side=>{
  const piece=(w,c)=>mesh(arms,0,0,0,w,1,w,c,true)
  const sleeve=piece(.099,0x355590),cuff=piece(.098,0x8aceef),fore=piece(.076,skinTone),palm=piece(.064,skinTone)
  const fingers=Array.from({length:4},()=>piece(.016,0xffcc99))
- return (end,tip,lift,flick=0)=>{
+ return (end,tip,lift,flick=0,rig=null)=>{
   let elbow=new V(side*(.31-(side>0?.082:.40)*lift),-.375+(side>0?.157:.109)*lift+.12*flick,-.215-.13*lift-.085*flick)
   let shoulder=new V(side*.22,-.28,.08)
+  if(rig){shoulder=rig.shoulder;elbow=rig.elbow}
   bone(sleeve,shoulder,elbow)
   bone(cuff,elbow,elbow.clone().lerp(end,.24))
   bone(fore,elbow.clone().lerp(end,.23),end)
   bone(palm,end,tip)
   fingers.forEach((m,i)=>{
    const a=tip.clone();a.x+=(i-1.5)*.018
-   bone(m,a,a.clone().add(new V(-side*.014,.045-.09*flick,-.027-.032*flick)))
+   if(rig?.grip){
+    const spread=rig.right.clone().multiplyScalar((i-1.5)*.018)
+    bone(m,tip.clone().add(spread),rig.grip.clone().add(spread))
+   }else bone(m,a,a.clone().add(new V(-side*.014,.045-.09*flick,-.027-.032*flick)))
   })
  }
 })
@@ -2071,24 +2075,44 @@ function nearRim(){
   if(d<2.15+Math.min(4.5,approach*.8)&&dz*h.s>-.15)return h
  }
 }
+const hangDelay=.32
+const smoothRange=(x,a,b)=>ease(T.MathUtils.clamp((x-a)/(b-a),0,1))
+const freeHang=()=>dunk&&dunk.time>=dunk.duration+hangDelay
 function startDunk(h){
  const distance=Math.hypot(h.x-p.x,h.z-p.z)
  const speed=Math.min(1,takeoff.length()/sprintSpeed)
- dunk={h,held:true,time:0,from:p.clone(),yaw,pitch,
-  duration:.4+.29*speed+.055*distance,peak:1.18+.46*speed+.055*distance}
+ dunk={h,held:true,time:0,from:p.clone(),yaw,pitch,hand:Math.random()<.5?0:dribbleSide,
+  duration:.51+.29*speed+.055*distance,peak:1.86+.29*speed+.038*distance}
  vy=0;chargeStart=null;momentum.set(0,0,0)
 }
 function moveDunk(dt){
  const d=dunk,h=d.h
  d.time+=dt
- const u=Math.min(1,d.time/d.duration),k=u*(2-u)
- p.lerpVectors(d.from,new V(h.x,1.02,h.z-h.s*.59),u+u*u*(1-u)*.65)
- // Reach the apex just before the rim, then drive the ball down.
- const a=Math.min(1,u/.7)
- p.y=u<.7?d.from.y+(d.peak-d.from.y)*a*(2-a):d.peak+(1.02-d.peak)*ease((u-.7)/.3)
- const turn=(h.s===1?Math.PI:0)-d.yaw
- yaw=d.yaw+Math.atan2(Math.sin(turn),Math.cos(turn))*k
- pitch=d.pitch+(.68-d.pitch)*k-.32*Math.sin(u*Math.PI)
+ const u=Math.min(1,d.time/d.duration),hang=Math.max(0,d.time-d.duration)
+ const settle=smoothRange(hang,0,hangDelay)
+ const facing=h.s===1?Math.PI:0
+ const endZ=h.z-h.s*.59
+ p.lerpVectors(d.from,new V(h.x,1.02,endZ),1-(1-u)**1.65)
+ // Let the body swing beneath the fixed grip after impact.
+ const swing=Math.sin(5.6*hang)*Math.exp(-1.52*hang)
+ p.z+=h.s*.093*swing
+ p.x+=(d.hand||.4)*.046*swing
+ const a=Math.min(1,u/.66)
+ p.y=u<.66?d.from.y+(d.peak-d.from.y)*a*(2-a):
+  d.peak+(1.7-d.peak)*smoothRange(u,.72,1)-.68*settle+.021*swing*swing
+ if(hang<hangDelay||!d.unlocked){
+  const look=Math.atan2(h.x-p.x,Math.max(.18,(h.z-p.z)*h.s))
+  const target=facing+h.s*look*(1-smoothRange(u,.63,1))
+  const turn=target-d.yaw
+  const track=smoothRange(u,0,.46)
+  yaw=d.yaw+Math.atan2(Math.sin(turn),Math.cos(turn))*track
+  const down=Math.atan2(rimY-p.y-1.44,Math.max(.52,Math.hypot(h.x-p.x,h.z-p.z)))
+  pitch=d.pitch+(down+.08-d.pitch)*track
+  d.unlocked=hang>=hangDelay
+ }else{
+  yaw+=(Number(!!keys.ArrowLeft)-Number(!!keys.ArrowRight))*dt*2
+  pitch=T.MathUtils.clamp(pitch+(Number(!!keys.ArrowUp)-Number(!!keys.ArrowDown))*dt*1.6,-1.53,1.53)
+ }
  if(u===1&&carried){
   const b=carried
   if(room.joined){room.releasing=true;command('dunk',balls.indexOf(b),hoops.indexOf(h))}
@@ -2098,7 +2122,91 @@ function moveDunk(dt){
   }
   carried=null
  }
- if(u===1&&!d.held){dunk=null;vy=-.6;ground=false;follow=.22;takeoff.set(0,0,0)}
+ if(u===1&&!d.held){dunk=null;vy=-.6;ground=false;follow=0;takeoff.set(0,0,0)}
+}
+// Carry outside the sightline until the last part of the slam.
+function dunkPose(d,u,ball){
+ const {h,hand}=d,drive=smoothRange(u,.72,1)
+ const sideCarry=hand||dribbleSide
+ const carry=new V(.39*sideCarry,-.18+.49*smoothRange(u,0,.53),-.54)
+ ball.lerp(carry,smoothRange(u,0,.22))
+ ball.lerp(C.worldToLocal(new V(h.x,rimY+.18+.68*(1-drive),h.z)),drive)
+ const right=new V(-h.s,0,0).applyQuaternion(C.quaternion.clone().invert())
+ wrists.forEach((pose,i)=>{
+  const side=i*2-1,active=!hand||hand===side
+  const local=(x,y,z)=>C.worldToLocal(new V(p.x-h.s*x,p.y+y,p.z+h.s*z))
+  const shoulder=local(side*.21,1.16,0)
+  const elbow=local(side*(active?.36:.42),active?1.23+.2*Math.sin(u*Math.PI):.87,active?.19:-.08)
+  const end=new V(side*.39,-.34,-.37),tip=new V(side*.39,-.32,-.46)
+  const rig={shoulder,elbow}
+  if(active){
+   const grip=new V(h.x-side*h.s*.153,rimY,h.z-h.s*.172)
+   const gripLocal=(y,z)=>C.worldToLocal(grip.clone().add(new V(0,y,h.s*z)))
+   const grab=smoothRange(u,.86,1)
+   end.copy(ball).add(new V(side*(hand?.047:.135),hand?.063:-.02,.092))
+   tip.copy(ball).add(new V(side*(hand?.024:.094),.036,.082))
+   end.lerp(gripLocal(-.041,-.085),grab);tip.lerp(gripLocal(.029,-.014),grab)
+   elbow.lerp(shoulder.clone().lerp(end,.48).addScaledVector(right,side*.08),grab)
+   if(grab===1)Object.assign(rig,{right,grip:gripLocal(-.026,.035)})
+  }else{
+   end.copy(local(side*.46,.63,.12));tip.copy(local(side*.46,.56,.14))
+  }
+  pose(end,tip,1,0,rig)
+ })
+}
+let trick=null
+const legsView=new T.Group()
+S.add(legsView);legsView.visible=false
+const trickLegs=[-1,1].map(side=>({
+ side,thigh:mesh(legsView,0,0,0,.164,1,.165,0x263963,true),
+ shin:mesh(legsView,0,0,0,.126,1,.129,0x344979,true),
+ shoe:mesh(legsView,0,0,0,.164,.115,.295,0xe2f1ff,true)
+}))
+function startTrick(spin){
+ if(!carried||!ground||trick||dunk||chargeStart!==null||!onCourt())return
+ trick={spin,from:dribbleSide,dir:keys.KeyA?1:keys.KeyD?-1:-dribbleSide,time:0,u:0}
+}
+function stopTrick(){
+ if(trick){
+  dribbleSide=trick.u>=.5?-trick.from:trick.from
+  handOffset=dribbleSide;dribble=.5
+ }
+ trick=null;legsView.visible=false
+}
+function tickTrick(dt){
+ if(!trick)return
+ trick.time+=dt;trick.u=Math.min(1,trick.time/(trick.spin?.66:.56))
+ if(!carried||!onCourt()||!ground||trick.u===1)stopTrick()
+}
+function spinAngle(){return trick?.spin?trick.dir*2*Math.PI*ease(trick.u):0}
+function trickBall(pos,spin,from,u){
+ const cross=1-2*smoothRange(u,.13,.87),dip=4*u*(1-u)
+ if(spin)pos.set(.34*from*cross,.99-.32*dip,-.48-.11*dip)
+ else pos.set(.43*from*cross,.12+.94*(1-4*Math.min(u,1-u)**2),-.46+.42*dip)
+ return pos
+}
+function trickPose(ball){
+ const {spin,from,u}=trick
+ const dip=Math.sin(Math.PI*u)
+ const q=trickBall(new V(),spin,from,u)
+ legsView.visible=!spin
+ legsView.position.copy(p);legsView.rotation.y=yaw
+ for(const {side,thigh,shin,shoe} of trickLegs){
+  const hip=new V(side*(.112+.045*dip),.79-.145*dip,0)
+  const knee=new V(side*(.14+.16*dip),.425,-.12-.24*side*from*dip)
+  const ankle=new V(side*(.14+.148*dip),.085,-.32*side*from*dip)
+  bone(thigh,hip,knee);bone(shin,knee,ankle)
+  shoe.position.copy(ankle);shoe.position.z-=.055
+ }
+ const local=v=>C.worldToLocal(v.applyAxisAngle(new V(0,1,0),yaw+spinAngle()).add(p))
+ ball.copy(local(q.clone()));palmBall.rotation.z=from*u*2*Math.PI
+ wrists.forEach((pose,i)=>{
+  const side=2*i-1,reach=spin?1:1-smoothRange(Math.abs(u-(side===from?0:1)),.1,.44)
+  const hand=new V(side*.42,.76,-.36).lerp(q.clone().add(new V(side*.033,.103,.064)),reach)
+  const elbow=local(new V(side*.356,.925-.15*dip,-.14))
+  const shoulder=local(new V(side*.216,1.16-.12*dip,.02))
+  pose(local(hand.clone()),local(hand.clone().add(new V(0,.012,-.076))),0,0,{elbow,shoulder})
+ })
 }
 function basketPose(dt){
  follow=Math.max(0,follow-dt)
@@ -2118,10 +2226,9 @@ function basketPose(dt){
  ball.set(.295*handOffset,-.105-.65*(1-bounce),-.55-.17*(1-bounce))
  ball.lerp(releasePoint,lift)
  palmBall.rotation.x=(1-lift)*dribble*2*Math.PI
- if(dunk){
-  const {h}=dunk,k=ease(T.MathUtils.clamp((flight-.52)/.48,0,1))
-  ball.lerp(C.worldToLocal(new V(h.x,rimY+.18+.47*Math.sin(k*Math.PI),h.z)),k)
- }
+ if(dunk)return dunkPose(dunk,flight,ball)
+ if(trick)return trickPose(ball)
+ palmBall.rotation.z=0
  wrists.forEach((pose,i)=>{
   const side=i*2-1
   const end=new V(side*.29,-.31,-.37),tip=new V(side*.29,-.265,-.43)
@@ -2132,13 +2239,7 @@ function basketPose(dt){
   const wrist=releasePoint.clone().add(i?new V(.014,-.117,.082):new V(-.147,-.045,.053))
   const palm=releasePoint.clone().add(i?new V(.007,-.077,.084):new V(-.112,.005,.035))
   end.lerp(wrist,lift);tip.lerp(palm,lift)
-  if(dunk){
-   const {h}=dunk,k=ease(T.MathUtils.clamp((flight-.76)/.24,0,1))
-   const grip=C.worldToLocal(new V(h.x-side*h.s*.145,rimY,h.z-h.s*.177))
-   end.lerp(ball.clone().add(new V(side*.113,-.08,.08)),lift)
-   tip.lerp(ball.clone().add(new V(side*.097,-.024,.05)),lift)
-   end.lerp(grip.clone().add(new V(0,-.076,.05)),k);tip.lerp(grip,k)
-  }else if(follow){
+  if(follow){
    end.addScaledVector(i?new V(0,.199,-.146):new V(-.128,.07,-.07),flick)
    tip.addScaledVector(i?new V(0,.18,-.235):new V(-.128,.06,-.092),flick)
   }
@@ -2356,12 +2457,13 @@ function sports(dt){
  playTennis(dt)
  if(onCourt()){
   $('total').textContent='篮球　'+points+' 分'
-  $('action').textContent=dunk?(dunk.time<dunk.duration?'飞身扣篮 · 按住左键挂筐':'挂筐中 · 松开左键落地'):'走近篮球按 E 拾取'
+  $('action').textContent=dunk?(freeHang()?'鼠标环视 · 松开左键落地':(dunk.hand?'单手':'双手')+'飞扣 · 按住左键挂筐'):'走近篮球按 E 拾取'
   $('meter').hidden=!carried||!!dunk
   if(carried&&!dunk){
    let {ideal,green}=launchPlan()
    $('power').style.background=green?'#72ffc1':'#ffb347'
-   $('action').textContent=chargeStart!==null?(green?'现在松手！':ideal===null?'对准篮筐 · 松手出球':'蓄力到绿色区松手'):nearRim()?(ground?'空格起跳 → 左键扣篮 · 按住挂筐':'左键飞身扣篮！'):'Q 换手运球 · 短按传球 · 按住左键投篮'
+   $('action').textContent=chargeStart!==null?(green?'现在松手！':ideal===null?'对准篮筐 · 松手出球':'蓄力到绿色区松手'):nearRim()?(ground?'空格起跳 → 左键扣篮 · 按住挂筐':'左键飞身扣篮！'):'Q 换手 · X 胯下 · F 转身 · 左键传球 / 蓄力'
+   if(trick)$('action').textContent=trick.spin?'转身换手':'胯下换手'
    $('sweet').hidden=ideal===null
    $('sweet').style.left=ideal*100+'%'
    $('power').style.width=power()*100+'%'
@@ -2579,7 +2681,7 @@ function front(){
 }
 function pause(){
  if(!running)return
- if(dunk)dunk.held=false
+ stopTrick();if(dunk)dunk.held=false
  $('invite').hidden=!room.joined;$('invite').textContent='复制邀请链接 · '+room.code
  for(let m of [gripArm,tossArm,bat,serveBall,arms,palmBall,arcPreview])m.visible=false
  momentum.set(0,0,0);chargeStart=null;$('again').hidden=room.joined;$('log').hidden=true;running=false;keys={};drag=false;sendPose()
@@ -2629,7 +2731,7 @@ function removeMate(id){
 function leaveRoom(){
  const ws=room.ws
  if(room.joined){
-  applyLights(room.previousNight);room.releasing=false;extraBall.visible=false;dunk=null;chargeStart=null
+  stopTrick();applyLights(room.previousNight);room.releasing=false;extraBall.visible=false;dunk=null;chargeStart=null
   balls.forEach(putBack);leaveTennis();points=0;follow=0
   cars.forEach(c=>{c.phase='idle';c.at=Math.round(c.at);c.opening=0})
   room.joined=false;setFloor(level)
@@ -2677,12 +2779,17 @@ function setMate(id,state){
  m.to.set(state[1],state[2],state[3])
  if(!m.state||m.state[0]!==state[0]||m.g.position.distanceTo(m.to)>3)m.g.position.copy(m.to)
  m.state=state; m.sampleTime=performance.now()
- const suffix=['',' · 运球',' · 挂筐',' · 网球',' · 暂停',' · 蓄力',' · 出手'][state[6]]
+ const suffix=['',' · 运球',' · 挂筐',' · 网球',' · 暂停',' · 蓄力',' · 出手',' · 左手飞扣',' · 右手飞扣',' · 转身',' · 胯下'][state[6]]
  if(m.suffix!==suffix){m.tag.write(m.name+suffix);m.suffix=suffix}
 }
 function sendPose(){
  if(!room.joined||room.ws?.readyState!==1||room.ws.bufferedAmount>4096)return
- const str=JSON.stringify([level,p.x,p.y,p.z,yaw%(Math.PI*2),playerHeight,!running?4:dunk?2:carried?chargeStart!==null?5:1:tennis.bat?3:follow?6:0,carried&&chargeStart===null&&!dunk?(Math.min(.998,dribble)+(dribbleSide>0?1:0))/2:power()].map(n=>Math.round(n*1000)/1000))
+ // Keep the avatar facing the rim while the local camera moves independently.
+ const heading=freeHang()?(dunk.h.s===1?Math.PI:0):yaw+spinAngle()
+ const action=!running?4:dunk?(dunk.hand?(dunk.hand===1?8:7):2):trick?(trick.spin?9:10):carried?chargeStart!==null?5:1:tennis.bat?3:follow?6:0
+ const phase=dunk?Math.min(1,dunk.time/dunk.duration):trick?(trick.u*.998+(trick.from>0?1:0))/2:
+  action===1?(Math.min(.998,dribble)+(dribbleSide>0?1:0))/2:power()
+ const str=JSON.stringify([level,p.x,p.y,p.z,heading%(Math.PI*2),playerHeight,action,phase].map(n=>Math.round(n*1000)/1000))
  if(str!==room.last){room.ws.send(str);room.last=str}
 }
 function onlineFrame(dt,t){
@@ -2848,11 +2955,17 @@ function sharedBasket(dt){
    m.visible=level===1&&mate?.state?.[0]===1
    if(m.visible){
     const state=mate.state
-    if(state[6]===1){
+    if(state[6]===9||state[6]===10){
+     trickBall(m.position,state[6]===9,state[7]>=.5?1:-1,state[7]*2%1)
+    }else if([2,7,8].includes(state[6])){
+     const side=state[6]===7?-1:1
+     m.position.set(.34*side,1.24+.62*smoothRange(state[7],0,.58),-.42)
+     m.position.lerp(new V(0,1.23,-.59),smoothRange(state[7],.7,1))
+    }else if(state[6]===1){
      const {side,bounce}=remoteBounce(mate)
      m.position.set(side*.34,.12+.88*bounce,-.4)
     }else{
-     const lift=state[6]===2?1:Math.min(1,state[7]*6)
+     const lift=Math.min(1,state[7]*6)
      m.position.set(.16,1.05+.61*lift,-.55)
     }
     m.position.applyQuaternion(mate.body.quaternion).add(mate.g.position)
@@ -2911,8 +3024,24 @@ function animateMate(m,t,moving){
  limbs.forEach((arm,i)=>{
   arm.rotation.z=0
   arm.rotation.x=moving?Math.sin(t*12)*.56*[1,-1,-1,1][i]:0
+  const side=i<2?-1:1
+  if(state[6]===9||state[6]===10){
+   const t=state[7]*2%1,from=state[7]>=.5?1:-1
+   if(i%2){
+    arm.rotation.x=.48+.76*(side===from?1-t:t)
+    arm.rotation.z=side*.29
+   }else if(state[6]===10){
+    arm.rotation.x=side*from*.51*Math.sin(Math.PI*t)
+    arm.rotation.z=side*.26*Math.sin(Math.PI*t)
+   }
+   return
+  }
   if(i%2){
-   if(state[6]===2)arm.rotation.x=2.9
+   if([2,7,8].includes(state[6])){
+    const active=state[6]===2||state[6]===(side===1?8:7)
+    arm.rotation.x=active?1.35+.98*Math.sin(Math.PI*state[7])+.39*state[7]:-.33
+    arm.rotation.z=active?-side*.23:side*.42
+   }
    else if(k&&m.motion==='shot')arm.rotation.x=1.5+k
    else if(state[6]===1){
     const {side,bounce}=remoteBounce(m)
@@ -2930,12 +3059,14 @@ if(e.code==='CapsLock'){e.preventDefault();return}
 if(e.code=='Escape'){document.exitPointerLock();pause()}
 let car=inside()
 if(car&&/^[1-9]$/.test(e.key)){choose(car,+e.key);return}
-if(e.code==='KeyQ'&&carried&&ground&&chargeStart===null){dribbleSide*=-1;dribble=0;return}
+if(e.code==='KeyF'||e.code==='KeyX'){startTrick(e.code==='KeyF');return}
+if(trick&&e.code==='Space')stopTrick()
+if(e.code==='KeyQ'&&!trick&&carried&&ground&&chargeStart===null){dribbleSide*=-1;dribble=0;return}
 // Resolve the pickup against the current position, including the first frame after travel.
 if(e.code==='KeyE'&&onCourt()){focus=null;ballAim();focus?.act();return}
-if(e.code=='KeyR'){if(match.won)reset();else say('挑战中按 Esc 可重新开局')};if(e.code=='KeyL')lights();if(e.code=='KeyE'&&focus&&!focus.done)focus.act();if(e.code=='Space'&&playerHeight>1.5&&ground&&!inside()&&!onStairs(p)){takeoff.copy(momentum);jumpingOut=balconyJump();vy=jumpingOut?6.18:4.65;ground=false}if('1234'.includes(e.key))hot(+e.key-1)}
+if(e.code=='KeyR'){if(match.won){stopTrick();reset()}else say('挑战中按 Esc 可重新开局')};if(e.code=='KeyL')lights();if(e.code=='KeyE'&&focus&&!focus.done)focus.act();if(e.code=='Space'&&playerHeight>1.5&&ground&&!inside()&&!onStairs(p)){takeoff.copy(momentum);jumpingOut=balconyJump();vy=jumpingOut?6.18:4.65;ground=false}if('1234'.includes(e.key))hot(+e.key-1)}
 onkeyup=e=>{keys[e.code]=false;if(e.code==='Tab')$('log').hidden=true};
-onmousemove=e=>{if(running&&!warp&&pin===null&&(document.pointerLockElement||drag)){yaw-=e.movementX*.0026;pitch-=e.movementY*.0026;if(drag)drag.moved=true}}
+onmousemove=e=>{if(running&&!warp&&pin===null&&(document.pointerLockElement||drag||freeHang())){yaw-=e.movementX*.0026;pitch-=e.movementY*.0026;if(drag)drag.moved=true}}
 onwheel=e=>{if(running)hot(slot+Math.sign(e.deltaY))}
 oncontextmenu=e=>e.preventDefault();
 const ray=new T.Raycaster(),ghost=new T.LineSegments(new T.EdgesGeometry(geo),new T.LineBasicMaterial({color:0xffdd77}));S.add(ghost);ghost.scale.setScalar(.304);
@@ -2966,6 +3097,7 @@ if(Math.abs(q.x)>2||q.z< -2.9||q.z>2.85||q.y>3.1||b.intersectsBox(body(p))||wall
 b.level=level;b.obj=mesh(S,...q.toArray(),.298,.298,.298,colors[slot]);walls.push(b);blocks.push(b)}
 onmousedown=e=>{
  if(!running||dunk)return
+ if(trick&&e.button===0)stopTrick()
  if(onTennis()&&tennis.bat){if(e.button===0)swingBat();return}
  if(carried){
   if(e.button===0){
@@ -3052,9 +3184,12 @@ function updateEye(dt){
 }
 function draw(now){let frameTime=(now-prev)/1000,dt=Math.min(.05,frameTime),t=now*.001;prev=now;
 hand.visible=running;hand.position.set(.24*C.aspect,-.269+(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD ?Math.sin(t*10)*.009:0),-.42);cube.material.color.set(colors[slot]);
-if(running){animateDoors(dt);moveCars(dt);entrances(dt);for(let i=0;i<3;i++)step(dt/3);updateEye(dt);
+if(running){animateDoors(dt);moveCars(dt);entrances(dt);for(let i=0;i<3;i++)step(dt/3);tickTrick(dt);updateEye(dt);
 let status=playerHeight<1.51?'▼ 下蹲':keys.CapsLock?'» 加速中':'';
-if($('stance').textContent!==status)$('stance').textContent=status;C.rotation.set(pitch,yaw,0,'YXZ');C.updateMatrixWorld();aim();sports(Math.min(.12,frameTime));huntTick(Math.min(.3,frameTime),t)}
+if($('stance').textContent!==status)$('stance').textContent=status;const dip=trick?Math.sin(Math.PI*trick.u)**2:0
+if(trick)C.position.y-=dip*(trick.spin?.11:.265)
+const glance=trick&&!trick.spin?pitch+(-1.38-pitch)*dip:pitch
+C.rotation.set(glance,yaw+spinAngle(),trick?.spin?trick.dir*.085*dip:0,'YXZ');C.updateMatrixWorld();aim();sports(Math.min(.12,frameTime));huntTick(Math.min(.3,frameTime),t)}
 else {arms.visible=arcPreview.visible=palmBall.visible=bat.visible=serveBall.visible=gripArm.visible=tossArm.visible=false;spirit.visible=ownerTag.visible=spiritTag.visible=false;if(level===2&&!match.lost){C.position.copy(start232.point);C.position.y+=1.44;C.rotation.set(start232.pitch,start232.yaw,0,"YXZ")}ghost.visible=false}
 parts.forEach((g,i)=>g.rotation.set(0,.11*Math.sin(t+i),-.16+.045*Math.sin(t*2+i)));
 stars.forEach(({g,y})=>{g.rotation.y=running?t*1.6:-.4;g.visible=running&&!targets[3+stars.findIndex(a=>a.g===g)].done;g.position.y=y+.052*Math.sin(t*2.6)});
