@@ -84,8 +84,15 @@ function sharedBasket(dt){
   if(b.owner){
    m.visible=level===1&&mate?.state?.[0]===1
    if(m.visible){
-    const lift=mate.state[6]===2?1:Math.min(1,mate.state[7]*2.8)
-    m.position.set(.09,1.05+.57*lift,-.49).applyQuaternion(mate.body.quaternion).add(mate.g.position)
+    const state=mate.state
+    if(state[6]===1){
+     const {side,bounce}=remoteBounce(mate)
+     m.position.set(side*.34,.12+.88*bounce,-.4)
+    }else{
+     const lift=state[6]===2?1:Math.min(1,state[7]*6)
+     m.position.set(.16,1.05+.61*lift,-.55)
+    }
+    m.position.applyQuaternion(mate.body.quaternion).add(mate.g.position)
    }
   }else{
    smoothBall(m,b,dt)
@@ -128,6 +135,10 @@ function sharedTennis(dt){
   !t.q?t.server!==room.id?playerLabel(t.server)+' 发球 · 准备接球':'站在界内面向球网 · 左键发球':
   reach?'左键挥拍！':t.last===team?'等待对方回击':'跟随来球 · 面向球网左键回击'
 }
+function remoteBounce(m){
+ const phase=(2*m.state[7]+Math.min(.1,(performance.now()-m.sampleTime)/1000)*1.7)%1
+ return {side:m.state[7]>=.5?1:-1,bounce:1-(2*phase-1)**2}
+}
 function animateMate(m,t,moving){
  const {state,limbs,racket,lime}=m
  const court=room.world.courts.find(c=>m.id in c.teams)
@@ -140,7 +151,10 @@ function animateMate(m,t,moving){
   if(i%2){
    if(state[6]===2)arm.rotation.x=2.9
    else if(k&&m.motion==='shot')arm.rotation.x=1.5+k
-   else if([1,5].includes(state[6]))arm.rotation.x=1.25+Math.min(1,state[7]*2.8)
+   else if(state[6]===1){
+    const {side,bounce}=remoteBounce(m)
+    if((i===1?-1:1)===side)arm.rotation.x=.48+.91*bounce
+   }else if(state[6]===5)arm.rotation.x=1.25+Math.min(1,state[7]*6)
    else if(court){arm.rotation.x=i===3?1.02+1.12*swing:lime.visible?1.2:.32;arm.rotation.z=i===3?.25-1.4*swing:0}
   }
  })

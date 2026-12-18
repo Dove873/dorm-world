@@ -66,13 +66,13 @@ function setMate(id,state){
  if(!m)return
  m.to.set(state[1],state[2],state[3])
  if(!m.state||m.state[0]!==state[0]||m.g.position.distanceTo(m.to)>3)m.g.position.copy(m.to)
- m.state=state
- const suffix=['',' · 持球',' · 挂筐',' · 网球',' · 暂停',' · 蓄力',' · 出手'][state[6]]
+ m.state=state; m.sampleTime=performance.now()
+ const suffix=['',' · 运球',' · 挂筐',' · 网球',' · 暂停',' · 蓄力',' · 出手'][state[6]]
  if(m.suffix!==suffix){m.tag.write(m.name+suffix);m.suffix=suffix}
 }
 function sendPose(){
  if(!room.joined||room.ws?.readyState!==1||room.ws.bufferedAmount>4096)return
- const str=JSON.stringify([level,p.x,p.y,p.z,yaw%(Math.PI*2),playerHeight,!running?4:dunk?2:carried?chargeStart!==null?5:1:tennis.bat?3:follow?6:0,power()].map(n=>Math.round(n*1000)/1000))
+ const str=JSON.stringify([level,p.x,p.y,p.z,yaw%(Math.PI*2),playerHeight,!running?4:dunk?2:carried?chargeStart!==null?5:1:tennis.bat?3:follow?6:0,carried&&chargeStart===null&&!dunk?(Math.min(.998,dribble)+(dribbleSide>0?1:0))/2:power()].map(n=>Math.round(n*1000)/1000))
  if(str!==room.last){room.ws.send(str);room.last=str}
 }
 function onlineFrame(dt,t){
