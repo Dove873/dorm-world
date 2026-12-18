@@ -85,11 +85,17 @@ function sharedBasket(dt){
    m.visible=level===1&&mate?.state?.[0]===1
    if(m.visible){
     const state=mate.state
-    if(state[6]===1){
+    if(state[6]===9||state[6]===10){
+     trickBall(m.position,state[6]===9,state[7]>=.5?1:-1,state[7]*2%1)
+    }else if([2,7,8].includes(state[6])){
+     const side=state[6]===7?-1:1
+     m.position.set(.34*side,1.24+.62*smoothRange(state[7],0,.58),-.42)
+     m.position.lerp(new V(0,1.23,-.59),smoothRange(state[7],.7,1))
+    }else if(state[6]===1){
      const {side,bounce}=remoteBounce(mate)
      m.position.set(side*.34,.12+.88*bounce,-.4)
     }else{
-     const lift=state[6]===2?1:Math.min(1,state[7]*6)
+     const lift=Math.min(1,state[7]*6)
      m.position.set(.16,1.05+.61*lift,-.55)
     }
     m.position.applyQuaternion(mate.body.quaternion).add(mate.g.position)
@@ -148,8 +154,24 @@ function animateMate(m,t,moving){
  limbs.forEach((arm,i)=>{
   arm.rotation.z=0
   arm.rotation.x=moving?Math.sin(t*12)*.56*[1,-1,-1,1][i]:0
+  const side=i<2?-1:1
+  if(state[6]===9||state[6]===10){
+   const t=state[7]*2%1,from=state[7]>=.5?1:-1
+   if(i%2){
+    arm.rotation.x=.48+.76*(side===from?1-t:t)
+    arm.rotation.z=side*.29
+   }else if(state[6]===10){
+    arm.rotation.x=side*from*.51*Math.sin(Math.PI*t)
+    arm.rotation.z=side*.26*Math.sin(Math.PI*t)
+   }
+   return
+  }
   if(i%2){
-   if(state[6]===2)arm.rotation.x=2.9
+   if([2,7,8].includes(state[6])){
+    const active=state[6]===2||state[6]===(side===1?8:7)
+    arm.rotation.x=active?1.35+.98*Math.sin(Math.PI*state[7])+.39*state[7]:-.33
+    arm.rotation.z=active?-side*.23:side*.42
+   }
    else if(k&&m.motion==='shot')arm.rotation.x=1.5+k
    else if(state[6]===1){
     const {side,bounce}=remoteBounce(m)

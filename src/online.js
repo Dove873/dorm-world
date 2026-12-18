@@ -19,7 +19,7 @@ function removeMate(id){
 function leaveRoom(){
  const ws=room.ws
  if(room.joined){
-  applyLights(room.previousNight);room.releasing=false;extraBall.visible=false;dunk=null;chargeStart=null
+  stopTrick();applyLights(room.previousNight);room.releasing=false;extraBall.visible=false;dunk=null;chargeStart=null
   balls.forEach(putBack);leaveTennis();points=0;follow=0
   cars.forEach(c=>{c.phase='idle';c.at=Math.round(c.at);c.opening=0})
   room.joined=false;setFloor(level)
@@ -67,12 +67,17 @@ function setMate(id,state){
  m.to.set(state[1],state[2],state[3])
  if(!m.state||m.state[0]!==state[0]||m.g.position.distanceTo(m.to)>3)m.g.position.copy(m.to)
  m.state=state; m.sampleTime=performance.now()
- const suffix=['',' · 运球',' · 挂筐',' · 网球',' · 暂停',' · 蓄力',' · 出手'][state[6]]
+ const suffix=['',' · 运球',' · 挂筐',' · 网球',' · 暂停',' · 蓄力',' · 出手',' · 左手飞扣',' · 右手飞扣',' · 转身',' · 胯下'][state[6]]
  if(m.suffix!==suffix){m.tag.write(m.name+suffix);m.suffix=suffix}
 }
 function sendPose(){
  if(!room.joined||room.ws?.readyState!==1||room.ws.bufferedAmount>4096)return
- const str=JSON.stringify([level,p.x,p.y,p.z,yaw%(Math.PI*2),playerHeight,!running?4:dunk?2:carried?chargeStart!==null?5:1:tennis.bat?3:follow?6:0,carried&&chargeStart===null&&!dunk?(Math.min(.998,dribble)+(dribbleSide>0?1:0))/2:power()].map(n=>Math.round(n*1000)/1000))
+ // Keep the avatar facing the rim while the local camera moves independently.
+ const heading=freeHang()?(dunk.h.s===1?Math.PI:0):yaw+spinAngle()
+ const action=!running?4:dunk?(dunk.hand?(dunk.hand===1?8:7):2):trick?(trick.spin?9:10):carried?chargeStart!==null?5:1:tennis.bat?3:follow?6:0
+ const phase=dunk?Math.min(1,dunk.time/dunk.duration):trick?(trick.u*.998+(trick.from>0?1:0))/2:
+  action===1?(Math.min(.998,dribble)+(dribbleSide>0?1:0))/2:power()
+ const str=JSON.stringify([level,p.x,p.y,p.z,heading%(Math.PI*2),playerHeight,action,phase].map(n=>Math.round(n*1000)/1000))
  if(str!==room.last){room.ws.send(str);room.last=str}
 }
 function onlineFrame(dt,t){
