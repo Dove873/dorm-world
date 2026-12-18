@@ -1,10 +1,8 @@
-// Online exploration. Only validated pose snapshots and public nicknames leave this client.
-const room={ws:null,id:0,code:'',peers:new Map(),last:'',next:0,joined:false}
 function roomPanel(open){
  $('choices').hidden=open
  $('lobby').hidden=!open
  $('roomStatus').textContent=''
- $('intro').textContent=open?'邀请同学一起探索校园，最多 4 人。球场独立计分。':instructions
+ $('intro').textContent=open?'邀请同学一起探索校园，最多 4 人。篮球、网球、门和电梯实时同步。':instructions
 }
 function roomCount(){
  const text=room.code+'　·　'+(1+room.peers.size)+'/4 人'
@@ -20,6 +18,12 @@ function removeMate(id){
 }
 function leaveRoom(){
  const ws=room.ws
+ if(room.joined){
+  applyLights(room.previousNight);room.releasing=false;extraBall.visible=false;dunk=null;chargeStart=null
+  balls.forEach(putBack);leaveTennis();points=0;follow=0
+  cars.forEach(c=>{c.phase='idle';c.at=Math.round(c.at);c.opening=0})
+  room.joined=false;setFloor(level)
+ }
  room.ws=null;room.id=0;room.joined=false
  ws?.close()
  for(const id of room.peers.keys())removeMate(id)
@@ -50,7 +54,10 @@ function addMate({id,name,state}){
   }
  }
  const tag=sign(name,0,1.92,0,1.1,.22,0,'#173449','#bbffeb',g)
- const mate={g,body,limbs,tag,state:null,to:new V(),name,action:-1}
+ const racket=makeRacket(),lime=limeBall()
+ racket.rotation.x=-2.32;racket.position.y=-.51;limbs[3].add(racket)
+ lime.position.y=-.61;limbs[1].add(lime);lime.visible=racket.visible=false
+ const mate={id,racket,lime,g,body,limbs,tag,state:null,to:new V(),name,action:-1}
  room.peers.set(id,mate);g.visible=false
  if(state)setMate(id,state)
 }
@@ -60,25 +67,26 @@ function setMate(id,state){
  m.to.set(state[1],state[2],state[3])
  if(!m.state||m.state[0]!==state[0]||m.g.position.distanceTo(m.to)>3)m.g.position.copy(m.to)
  m.state=state
- const suffix=['',' · 持球',' · 挂筐',' · 网球',' · 暂停'][state[6]]+(state[7]?' · '+state[7]+'分':'')
+ const suffix=['',' · 持球',' · 挂筐',' · 网球',' · 暂停',' · 蓄力',' · 出手'][state[6]]
  if(m.suffix!==suffix){m.tag.write(m.name+suffix);m.suffix=suffix}
 }
 function sendPose(){
  if(!room.joined||room.ws?.readyState!==1||room.ws.bufferedAmount>4096)return
- const str=JSON.stringify([level,p.x,p.y,p.z,yaw%(Math.PI*2),playerHeight,!running?4:dunk?2:carried?1:tennis.bat?3:0,points].map(n=>Math.round(n*1000)/1000))
+ const str=JSON.stringify([level,p.x,p.y,p.z,yaw%(Math.PI*2),playerHeight,!running?4:dunk?2:carried?chargeStart!==null?5:1:tennis.bat?3:follow?6:0,power()].map(n=>Math.round(n*1000)/1000))
  if(str!==room.last){room.ws.send(str);room.last=str}
 }
 function onlineFrame(dt,t){
  if(!room.joined)return
  if(t>=room.next){room.next=t+.085;sendPose()}
- for(const {g,body,tag,limbs,state,to} of room.peers.values()){
+ for(const m of room.peers.values()){
+  const {g,body,tag,state,to}=m
   g.visible=!!state&&state[0]===level
   if(!g.visible)continue
   const moving=g.position.distanceToSquared(to)>.002
   g.position.lerp(to,1-Math.exp(-16*dt))
   body.rotation.y=state[4];body.scale.y=state[5]/1.52
   tag.position.y=1.92*body.scale.y;tag.quaternion.copy(C.quaternion)
-  limbs.forEach((limb,i)=>limb.rotation.x=i%2&&state[6]===2?2.9:i%2&&state[6]===1?1.15:moving?Math.sin(t*12)*.56*[1,-1,-1,1][i]:0)
+  animateMate(m,t,moving)
  }
 }
 function connectRoom(create){
@@ -90,13 +98,15 @@ function connectRoom(create){
  room.last='';room.next=0;room.code=code
  $('makeRoom').disabled=$('joinRoom').disabled=true
  $('roomStatus').textContent='正在连接房间…'
- const ws=new WebSocket('wss://dorm-world-dove873.pages.dev/rooms/'+code+'?new='+(create?1:0)+'&name='+encodeURIComponent(name))
+ const ws=new WebSocket('wss://dorm-world-dove873.pages.dev/rooms/'+code+'?v=2&new='+(create?1:0)+'&name='+encodeURIComponent(name))
  room.ws=ws
  const timer=setTimeout(()=>{if(ws===room.ws&&!room.id)ws.close()},15000)
  ws.onmessage=e=>{
   if(ws!==room.ws)return
   const msg=JSON.parse(e.data)
+  if(msg.type==='world')return receiveWorld(msg)
   if(msg.type==='hello'){
+   room.world=msg.data
    clearTimeout(timer);room.id=msg.id
    $('roomCode').value=code
    $('roomForm').hidden=true;$('roomReady').hidden=false
@@ -129,10 +139,10 @@ $('backRoom').onclick=()=>{leaveRoom();roomPanel(false)}
 $('enterRoom').onclick=()=>{
  if(!room.id)return
  roomPanel(false);launch(true)
- room.joined=true
+ room.previousNight=night;room.joined=true
  $('roomHud').hidden=false;$('home').textContent='离开房间'
  setFloor(1);p.set(-16+(room.id%2?.81:-.81),0,room.id>2?-2.35:-.48)
- yaw=0;pitch=0;sendPose();roomCount()
+ yaw=0;pitch=0;receiveWorld({data:room.world});sendPose();roomCount()
  say('已进入 T3 大厅 · 按 Esc 可复制邀请链接')
 }
 $('home').onclick=()=>{leaveRoom();front()}

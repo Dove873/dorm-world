@@ -139,6 +139,7 @@ function floor(x,z,w,d,n,m,color=0xe5e1d9){
 bound(x,-.05,z,w,.1,d);shell(x,-.055,z,w,.08,d,steel);
 for(let i=0;i<n;i++)for(let j=0;j<m;j++)shell(x+((i+.5)/n-.5)*w,-.02,z+((j+.5)/m-.5)*d,w/n-.006,.04,d/m-.006,color)}
 function post(x,z,w,d,c=wall){shell(x,1.65,z,w,3.3,d,c);bound(x,1.65,z,w,3.3,d)}
+const room={ws:null,id:0,code:'',peers:new Map(),last:'',next:0,joined:false}
 const doors=[];
 function doorway(name,x,z,axis,width,type){
 const side=axis==='x',g=group(x,0,z);if(side)g.rotation.y=-Math.PI/2;
@@ -188,6 +189,7 @@ if(glass){
 }
 if(fold){danger.max.x+=half*.34;danger.min.x-=half*.34}
 if(danger.intersectsBox(body(p))||blocks.some(b=>danger.intersectsBox(b)))return say('后退一步，给门留出空间');
+if(room.joined)return command('door',doors.indexOf(this),Number(!this.open))
 this.open=!this.open;
 if(!this.open)this.obstacle.copy(this.frame)
 }};doors.push(door);return door}
@@ -830,6 +832,7 @@ function liftAction(){
  }
 }
 function summon(c){
+ if(room.joined)return command('call',cars.indexOf(c))
  if(c.phase==='idleClose'){c.phase='opening';return}if(c.phase==='opening'||c.phase==='open'){c.hold=7;return say('电梯已到，走进轿厢后按数字键选层')}
  c.goal=level;c.phase='coming';c.call.material.color.set(0xffc556)
  say('已呼叫 0'+c.id+' 号电梯　·　当前 '+Math.round(c.at)+'F')
@@ -838,12 +841,14 @@ function choose(c,n){
  if(c.phase==='closing'||c.phase==='ride'||inside()!==c||n<1||n>TOP)return;
  if(n===level){c.hold=6;return say('已经在 '+n+' 楼')}
  if(p.x>jamb-.27)return say('请再往轿厢内走一步')
+ if(room.joined)return command('ride',cars.indexOf(c),n)
  c.goal=n;c.phase='closing';keys={};c.buttons[n-1].button.write(String(n),'#bc6f25')
  say('前往 '+n+' 楼')
 }
 function moveCars(dt){
  let occupant=inside()
- for(let c of cars){
+ if(room.joined)syncCars()
+ else for(let c of cars){
   let threshold=Math.abs(p.x-jamb)<.252&&Math.abs(p.z-c.z)<.96
   if(c.phase==='ride'||c.phase==='coming'){
    let diff=c.goal-c.at;c.at+=Math.sign(diff)*Math.min(Math.abs(diff),dt*1.29)
@@ -1349,10 +1354,10 @@ for(let j of [-1,1]){
 }
 function entrances(dt){
  if(level!==1)return
- let a=Math.abs(p.x+16)<1.72&&Math.abs(p.z+11.71)<2.12
+ let a=room.joined&&nearbyMate(-16,-11.71,1.72,2.12)||Math.abs(p.x+16)<1.72&&Math.abs(p.z+11.71)<2.12
  for(let {leaf,j} of entryLeaves)leaf.position.x=T.MathUtils.damp(leaf.position.x,-16+j*(a?1.408:.473),11,dt)
  for(let {panel,x,j} of turnstiles){
-  let open=Math.abs(p.x-x)<.69&&Math.abs(p.z+8.07)<1.66
+  let open=room.joined&&nearbyMate(x,-8.07,.69,1.66)||Math.abs(p.x-x)<.69&&Math.abs(p.z+8.07)<1.66
   panel.scale.x=T.MathUtils.damp(panel.scale.x,open?.015:1,15,dt)
  }
 }
@@ -1612,7 +1617,8 @@ for(let [i,list] of batches.entries()){let m=new T.InstancedMesh(geo,surface(i),
 R.shadowMap.needsUpdate=true;
 let night=false,count=0,timer;
 function say(t){$('msg').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('msg').textContent='',3400)}
-function lights(){night=!night;hemi.intensity=night?.62:1.85;sun.intensity=night?.32:1.38;main.intensity=night?0:3;tubes.forEach(t=>t.visible=!night)}
+function lights(){if(room.joined)return command('light',Number(!night));applyLights(!night)}
+function applyLights(value){night=value;hemi.intensity=night?.62:1.85;sun.intensity=night?.32:1.38;main.intensity=night?0:3;tubes.forEach(t=>t.visible=!night)}
 target(1.006,.75,2.41,'接一杯水',()=>say('咕噜咕噜……满血复活！'))
 for(let i=-6;i<=6;i++){let h=.54-i*i*.009;mesh(S,i*.135,2.58-h/2,3.08,.011,h,.011,dark)}
 const bulbs=[];for(let i=-6;i<=6;i++)bulbs.push(mesh(S,i*.135,2.04+i*i*.009,3.07,.078,.078,.078,0x56658b,true))
@@ -1833,8 +1839,9 @@ function ballAim(){
  for(let b of balls){
   let d=p.distanceTo(b.m.position)
   if(d>=closest||b.v.length()>2.2)continue
+  if(room.joined&&room.world.balls[balls.indexOf(b)].owner)continue
   closest=d
-  focus={label:'拾起篮球',act(){carried=b;b.live=false;drag=false;chargeStart=null}}
+  focus={label:'拾起篮球',act(){if(room.joined)return command('take',balls.indexOf(b));carried=b;b.live=false;drag=false;chargeStart=null}}
  }
 }
 function power(){return chargeStart===null?0:Math.min(1,(performance.now()-chargeStart)/1450)}
@@ -1922,8 +1929,9 @@ function moveDunk(dt){
  pitch=d.pitch+(.68-d.pitch)*k
  if(u===1&&carried){
   const b=carried
-  b.launch=d.from;b.m.position.set(h.x,rimY+.18,h.z)
-  b.v.set(0,-4.8,0);b.live=true;b.slam=true;carried=null
+  if(room.joined){room.releasing=true;command('dunk',balls.indexOf(b),hoops.indexOf(h));carried=null}
+  else {b.launch=d.from;b.m.position.set(h.x,rimY+.18,h.z)
+  b.v.set(0,-4.8,0);b.live=true;b.slam=true;carried=null}
  }
  if(u===1&&!d.held){dunk=null;vy=-.6;ground=false;follow=.19}
 }
@@ -1961,7 +1969,8 @@ function basketPose(dt){
 function shoot(){
  if(!carried||chargeStart===null)return
  const b=carried,{start,velocity}=launchPlan()
- b.v.copy(velocity);b.m.position.copy(start);b.live=true;b.launch=p.clone();b.slam=false
+ if(room.joined){room.releasing=true;command('shot',balls.indexOf(b),...start.toArray(),...velocity.toArray())}
+ else {b.v.copy(velocity);b.m.position.copy(start);b.live=true;b.launch=p.clone();b.slam=false}
  carried=null;chargeStart=null;follow=.24
 }
 
@@ -2080,6 +2089,7 @@ function leaveTennis(){
  Object.assign(tennis,{bat:null,ball:null,flight:null,swing:0,reach:0,botSwing:0})
 }
 function tennisAim(){
+ if(room.joined)return sharedTennisAim()
  if(!onTennis()||p.x>=23)return
  let closest=2.4
  for(const item of kit){
@@ -2111,6 +2121,11 @@ function swingBat(){
  const t=tennis
  if(t.swing>.07||!t.bat)return
  t.swing=.34
+ if(room.joined){
+  const dir=p.x<23?1:-1
+  if(-Math.sin(yaw)*dir<.45)return say('请面向球网挥拍')
+  return command('hit',p.z<17?0:1)
+ }
  if(!t.ball)return say('靠近黄绿色网球，按 E 拾取')
  if(t.flight){if(!t.flight.human)t.reach=.24;return}
  if(p.x>21.5||Math.abs(p.z-t.z)>4.26||-Math.sin(yaw)<.72)return say('站在靠灰路的蓝色半场，面向球网发球')
@@ -2124,7 +2139,7 @@ function playTennis(dt){
  if(!t.flight&&t.z!==center){t.z=center;bot.z=center}
  if(t.flight&&p.x>23)tennisPoint(false,'越过球网')
  t.swing=Math.max(0,t.swing-dt);t.botSwing=Math.max(0,t.botSwing-dt)
- for(const item of kit)item.m.visible=level===1&&item!==t.bat&&item!==t.ball
+ for(const item of kit)item.m.visible=!item.far&&level===1&&item!==t.bat&&item!==t.ball
  bat.visible=!!t.bat
  if(t.bat||t.ball)hand.visible=false
  const s=Math.sin(Math.PI*t.swing/.34)
@@ -2132,6 +2147,7 @@ function playTennis(dt){
  bat.rotation.set(-.59-.67*s,-.42+1.24*s,-.34+.92*s)
  gripArm.visible=bat.visible
  if(bat.visible)handlePose(1,new V(0,.064,0).applyQuaternion(bat.quaternion).add(bat.position))
+ if(room.joined)return sharedTennis(dt)
  rival.visible=onTennis()
  if(!rival.visible||!bot.x)bot.set(30,0,t.z)
  let motion=0
@@ -2195,6 +2211,7 @@ function sports(dt){
    $('power').style.width=power()*100+'%'
   }
  }
+ if(room.joined)return sharedBasket(dt)
  for(let b of balls){
   b.shadow.visible=b.m.visible=level===1&&carried!==b
   if(!b.m.visible)continue
@@ -2375,6 +2392,7 @@ function setFloor(n,car=null){
  switchZones(n);$('level').textContent=n===1?'1 F　·　入口大厅':n+' F　·　'+n+'01 – '+n+'34'
  floorSigns.forEach(fn=>fn(n));outside.position.y=(2-n)*rise;
  for(let d of doors){d.t=.001;d.open=false;d.obstacle.copy(d.frame)}
+ if(room.joined)syncDoors()
  animateDoors(1)
  for(let c of cars)if(c!==car){
  c.opening=0;c.phase='idle';c.at=Math.round(c.at);c.call.material.color.set(0x9aabb4)
@@ -2402,7 +2420,7 @@ function pause(){
  if(dunk)dunk.held=false
  $('invite').hidden=!room.joined;$('invite').textContent='复制邀请链接 · '+room.code
  for(let m of [gripArm,tossArm,bat,serveBall,arms,palmBall,arcPreview])m.visible=false
- chargeStart=null;$('again').hidden=false;$('log').hidden=true;running=false;keys={};drag=false;sendPose()
+ chargeStart=null;$('again').hidden=room.joined;$('log').hidden=true;running=false;keys={};drag=false;sendPose()
  $('menu').style.display='flex';$('hud').style.display='none'
  $('play').textContent='继续游戏　▶';$('home').hidden=false;$('free').hidden=true
 }
@@ -2428,7 +2446,7 @@ $('play').onclick=()=>started&&!match.lost?resumeGame():launch(false)
 $('home').onclick=front
 front()
 
-</script><script src="online.js"></script><script>
+</script><script src="online.js"></script><script src="shared.js"></script><script>
 document.onpointerlockchange=()=>{if(!document.pointerLockElement)pause()}
 onblur=()=>{if(running){document.exitPointerLock();pause()}}
 onkeydown=e=>{if(!running||huntKeys(e))return;keys[e.code]=true;if(e.repeat)return;
