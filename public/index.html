@@ -2082,7 +2082,7 @@ function startDunk(h){
  const distance=Math.hypot(h.x-p.x,h.z-p.z)
  const speed=Math.min(1,takeoff.length()/sprintSpeed)
  dunk={h,held:true,time:0,from:p.clone(),yaw,pitch,hand:Math.random()<.5?0:dribbleSide,
-  duration:.51+.29*speed+.055*distance,peak:1.86+.29*speed+.038*distance}
+  duration:.51+.29*speed+.055*distance,peak:rimY-1.44+.075+.025*speed}
  vy=0;chargeStart=null;momentum.set(0,0,0)
 }
 function moveDunk(dt){
@@ -2099,7 +2099,7 @@ function moveDunk(dt){
  p.x+=(d.hand||.4)*.046*swing
  const a=Math.min(1,u/.66)
  p.y=u<.66?d.from.y+(d.peak-d.from.y)*a*(2-a):
-  d.peak+(1.7-d.peak)*smoothRange(u,.72,1)-.68*settle+.021*swing*swing
+  d.peak+(1.27-d.peak)*smoothRange(u,.72,1)-.25*settle+.021*swing*swing
  if(hang<hangDelay||!d.unlocked){
   const look=Math.atan2(h.x-p.x,Math.max(.18,(h.z-p.z)*h.s))
   const target=facing+h.s*look*(1-smoothRange(u,.63,1))
@@ -2107,7 +2107,7 @@ function moveDunk(dt){
   const track=smoothRange(u,0,.46)
   yaw=d.yaw+Math.atan2(Math.sin(turn),Math.cos(turn))*track
   const down=Math.atan2(rimY-p.y-1.44,Math.max(.52,Math.hypot(h.x-p.x,h.z-p.z)))
-  pitch=d.pitch+(down+.08-d.pitch)*track
+  pitch=d.pitch+(down+.01+.07*settle-d.pitch)*track
   d.unlocked=hang>=hangDelay
  }else{
   yaw+=(Number(!!keys.ArrowLeft)-Number(!!keys.ArrowRight))*dt*2
