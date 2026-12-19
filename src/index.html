@@ -94,7 +94,7 @@ main{max-height:100vh;overflow:auto;padding:20px 12px 22px 0}
 <div><span>制作者</span> Dove</div>
 <div><span>取景地点</span> T3宿舍楼周边</div>
 </div></main></div>
-<script src="three.min.js"></script><script src="world.js"></script><script src="ballistics.js"></script><script>
+<script src="three.min.js"></script><script src="football.js"></script><script src="world.js"></script><script src="ballistics.js"></script><script>
 const $=id=>document.getElementById(id),T=THREE,V=T.Vector3,S=new T.Scene,C=new T.PerspectiveCamera(72,1,.025,210),R=new T.WebGLRenderer({antialias:true});
 document.body.prepend(R.domElement);R.setPixelRatio(Math.min(devicePixelRatio,1.6));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;
 onresize=()=>{C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)};onresize();
@@ -510,58 +510,66 @@ for(let side of [-1,1]){
  }
 }
 
-// Compact campus pitch and eight-lane oval, towards T4.
-const pitchX=92,pitchZ=28,postX=3.66,pitchEnd=45
-const stadiumLights=[-24,8,48,81],gateZ=-55.5
+// Small-sided pitch, long axis parallel to the pool.
+const {x:pitchX,z:pitchZ,end:pitchEnd,half:postX}=Football.field
+const stadiumLights=[52,73,95,116],gateZ=-42
 {
- const a=document.createElement('canvas');a.width=2048;a.height=3072
+ const a=document.createElement('canvas');a.width=2560;a.height=1600
  const c=a.getContext('2d')
- c.translate(1024,1536);c.scale(20,20)
- c.fillStyle='#386345';c.fillRect(-52,-77,104,154)
+ c.translate(1280,800);c.scale(32,32)
+ c.fillStyle='#386345';c.fillRect(-40,-25,80,50)
  function oval(r){
-  c.beginPath();c.arc(0,-33,r,Math.PI,2*Math.PI);c.arc(0,33,r,0,Math.PI);c.closePath()
+  c.beginPath();c.arc(14,0,r,-Math.PI/2,Math.PI/2);c.arc(-14,0,r,Math.PI/2,1.5*Math.PI);c.closePath()
  }
- oval(40);c.fillStyle='#ad4a37';c.fill()
- for(let i=0;i<=8;i++){
-  oval(30+1.22*i);c.strokeStyle='#fff1da';c.lineWidth=i%8?.075:.14;c.stroke()
+ oval(23.85);c.fillStyle='#ad4a37';c.fill()
+ c.fillStyle=c.strokeStyle='#fff7e6'
+ for(let i=0;i<=6;i++){
+  oval(17+1.1*i);c.lineWidth=i%6?.069:.12;c.stroke()
  }
- oval(29.85);c.fillStyle='#397c51';c.fill()
- for(let i=-5;i<5;i+=2){c.fillStyle='#468a56';c.fillRect(-26,i*9,52,9)}
- c.fillStyle=c.strokeStyle='#fff7e6';c.font='bold 1px sans-serif';c.textAlign='center';c.lineWidth=.12
- for(let i=0;i<8;i++){
-  const x=-30.61-i*1.22
-  c.fillText(String(i+1),x,25.3);c.fillRect(x-.61,24,1.22,.13)
-  c.fillRect(x-.61,22-i*3.8,1.22,.12)
+ oval(16.85);c.fillStyle='#397c51';c.fill()
+ for(let i=-6;i<6;i+=2){c.fillStyle='#468a56';c.fillRect(i*4,-14,4,28)}
+ c.fillStyle='#fff7e6';c.font='bold .81px sans-serif';c.textAlign='center';c.lineWidth=.1
+ for(let i=0;i<6;i++){
+  const z=17.55+i*1.1
+  c.fillText(String(i+1),10,z+.28);c.fillRect(11,z-.55,.1,1.1);c.fillRect(9-i*3.45,z-.55,.09,1.1)
  }
  const arc=(x,z,r,start=0,end=2*Math.PI)=>{c.beginPath();c.arc(x,z,r,start,end);c.stroke()}
- c.strokeRect(-25,-45,50,90);c.fillRect(-25,-.06,50,.12)
- arc(0,0,9.15);arc(0,0,.1)
- for(let s of [-1,1]){
-  c.save();c.scale(1,s)
-  c.strokeRect(-20.16,45,40.32,-16.5);c.strokeRect(-9.16,45,18.32,-5.5)
-  arc(0,34,.1);const angle=Math.asin(5.5/9.15)
-  arc(0,34,9.15,Math.PI+angle,2*Math.PI-angle)
-  arc(-25,45,1,-Math.PI/2,0);arc(25,45,1,Math.PI,1.5*Math.PI);c.restore()
-  const z=pitchZ+s*pitchEnd
-  court(pitchX,2.5,z,7.56,.12,.12,ivory)
-  for(let k of [-1,1])court(pitchX+k*3.72,1.25,z,.12,2.5,.12,ivory)
-  for(let j=-20;j<=20;j++)court(pitchX+j*.183,1.22,z+s*1.6,.015,2.44,.015,ivory)
-  for(let j=0;j<=14;j++)court(pitchX,j*.174,z+s*1.6,7.32,.015,.015,ivory)
+ c.strokeRect(-24,-14,48,28);c.fillRect(-.05,-14,.1,28)
+ arc(0,0,4);arc(0,0,.13)
+ for(const s of [-1,1]){
+  c.save();c.scale(s,1)
+  c.strokeRect(16,-8,8,16);c.strokeRect(21,-4.5,3,9)
+  arc(18,0,.12);arc(18,0,4,2.094,4.189)
+  arc(24,-14,.7,Math.PI/2,Math.PI);arc(24,14,.7,Math.PI,1.5*Math.PI);c.restore()
+  const x=pitchX+s*pitchEnd,z=pitchZ,trim=s>0?0xff7351:0x47bbff
+  court(x,2.05,z,.1,.1,5.2,ivory)
+  for(const side of [-1,1]){
+   court(x,1.025,z+side*2.55,.1,2.05,.1,ivory)
+   court(x+s*1.35,1,z+side*2.55,.064,2,.064,trim)
+   for(let j=0;j<=13;j++)court(x+s*.675,j*2/13,z+side*2.55,1.35,.014,.014,ivory)
+  }
+  for(let j=-17;j<=17;j++){
+   court(x+s*1.35,1,z+j*.15,.014,2,.014,ivory)
+   court(x+s*.675,2,z+j*.15,1.35,.014,.014,ivory)
+  }
+  for(let j=0;j<=13;j++)court(x+s*1.35,j*2/13,z,.014,.014,5.1,ivory)
+  sign(s>0?'橙方':'蓝方',x+s*.06,courtBase+2.29,z,1.58,.37,-s*Math.PI/2,s>0?'#c34b30':'#216d99')
  }
  const tex=new T.CanvasTexture(a);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8
- const track=new T.Mesh(new T.PlaneGeometry(102.4,153.6),new T.MeshBasicMaterial({map:tex}))
+ const track=new T.Mesh(new T.PlaneGeometry(80,50),new T.MeshBasicMaterial({map:tex}))
  track.rotation.x=-Math.PI/2;track.position.set(pitchX,courtBase,pitchZ);S.add(track)
- for(let x of [50,134])for(let z of stadiumLights){
-  court(x,6,z,.21,12,.21,steel);court(x,12,z,.31,1.4,3.9,metal)
-  for(let i=-2;i<=2;i++)for(let h of [-.32,.32])mesh(S,x+(x<85?.18:-.18),courtBase+12+h,z+i*.74,.12,.49,.62,0xfff6df,true)
+ for(let x of stadiumLights)for(let z of [-17,34.8]){
+  court(x,5,z,.17,10,.17,steel);court(x,10,z,3.2,1.25,.26,metal)
+  for(let i=-2;i<=2;i++)for(let h of [-.29,.29])mesh(S,x+i*.61,courtBase+10+h,z+(z<0?.16:-.16),.5,.45,.12,0xfff6df,true)
  }
- for(let i=0;i<6;i++){
-  court(137+i*.67,.24+i*.22,pitchZ,.68,.48+i*.44,39,steel)
-  for(let j=-2;j<=2;j++)court(137+i*.67,.58+i*.44,pitchZ+j*7.6,.56,.2,6.6,(i+j)%3?0x4584ac:ivory)
+ for(let i=0;i<5;i++){
+  court(84,.24+i*.22,35.3+i*.67,31,.48+i*.44,.68,steel)
+  for(let j=-2;j<=2;j++)court(84+j*6.1,.58+i*.44,35.3+i*.67,5.5,.2,.56,(i+j)%3?0x4584ac:ivory)
  }
- court(44,.008,11.77,20,.016,3.45,0x919590)
- court(97,-.13,28,102,.18,154,0x385f3f)
- court(40,-.13,93,12,.18,24,0x40623a)
+ court(39,.008,11.77,10,.016,3.45,0x919590)
+ court(86,-.13,6,80,.18,68,0x385f3f)
+ court(40,-.13,34.25,12,.18,11.5,0x40623a)
+ court(54,.004,-22,3.2,.012,12,0x989d9a)
 }
 // The fence mesh, footing and collision share the same opening.
 const fenceRuns=[[-59,gateZ-1.6],[gateZ+1.6,5]]
@@ -575,29 +583,29 @@ court(46,3,gateZ,.13,.48,3.2,0x133a47)
 sign('游泳池  ↑',45.92,courtBase+3,gateZ,2.9,.43,-Math.PI/2,'#146273')
 sign('篮球场  ↑',46.08,courtBase+3,gateZ,2.9,.43,Math.PI/2,'#146273')
 const swimmer={active:false,phase:0,speed:0,climb:null,under:false}
-const basin={left:53,right:103,near:-54,far:-79}
+const basin={left:50,right:100,near:-33,far:-58}
 const waterTime={value:0},landHelp=$('help').textContent
 sign('←  游泳池',45.92,courtBase+2.22,-26,2.55,.44,-Math.PI/2,'#146273')
 {
  // Leave a real opening through the deck to the tiled basin.
  const {left,right,near,far}=basin
  const deck=(x,z,w,d,color)=>court(x,-.09,z,w,.18,d,color)
- deck(97,-90,102,14,0x386344);deck(128,-66,40,34,0x396747)
- deck(49.5,-66,7,34,0xd0c4ae);deck(105.5,-66,5,34,0xd0c4ae)
- deck(78,-51.5,50,5,0xd0c4ae);deck(78,-81,50,4,0xd0c4ae)
+ deck(86,-62.5,80,1,0x386344);deck(115.5,-45,21,34,0x396747)
+ deck(48,-45,4,34,0xd0c4ae);deck(102.5,-45,5,34,0xd0c4ae)
+ deck(75,-30.5,50,5,0xd0c4ae);deck(75,-60,50,4,0xd0c4ae)
  // Deck joints, drains and backstroke flags.
- for(let x=46;x<=108;x++){
-  for(const z of [-81,-51.5])court(x,.003,z,.012,.005,z===-81?4:5,0x9f9b91)
-  if(x<53||x>103)court(x,.003,-66.5,.012,.005,25,0x9f9b91)
+ for(let x=46;x<=105;x++){
+  for(const z of [-60,-30.5])court(x,.003,z,.012,.005,z===-60?4:5,0x9f9b91)
+  if(x<50||x>100)court(x,.003,-45.5,.012,.005,25,0x9f9b91)
  }
- for(let z=-82;z<=-50;z++){
-  if(z<far||z>near)court(77,.003,z,62,.005,.012,0x9f9b91)
-  else for(const [x,w] of [[49.5,7],[105.5,5]])court(x,.003,z,w,.005,.012,0x9f9b91)
+ for(let z=-61;z<=-29;z++){
+  if(z<far||z>near)court(75.5,.003,z,59,.005,.012,0x9f9b91)
+  else for(const [x,w] of [[48,4],[102.5,5]])court(x,.003,z,w,.005,.012,0x9f9b91)
  }
- for(const z of [near+.38,far-.38])court(78,.012,z,50,.022,.15,0x798e91)
- for(const x of [58,98]){
-  for(const z of [near+.5,far-.5])court(x,1.42,z,.064,2.84,.064,steel)
-  court(x,2.8,-66.5,.02,.02,26,ivory)
+ for(const z of [near+.38,far-.38])court(75,.012,z,50,.022,.15,0x798e91)
+ for(const x of [55,95]){
+  for(const z of [near+.5,far-.5])court(x,1.42,z,.064,2.81,.064,steel)
+  court(x,2.8,-45.5,.02,.02,26,ivory)
   const points=[],colors=[]
   for(let j=0;j<40;j++){
    const z=far+.625*j,c=new T.Color([0x218dc3,ivory,0xff934e,ivory][j%4])
@@ -618,39 +626,39 @@ sign('←  游泳池',45.92,courtBase+2.22,-26,2.55,.44,-Math.PI/2,'#146273')
  }
  const map=new T.CanvasTexture(tile);map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(25,12.5)
  const floor=new T.Mesh(new T.PlaneGeometry(50,25),new T.MeshBasicMaterial({map}))
- floor.position.set(78,courtBase-2.2,-66.5);floor.rotation.x=-Math.PI/2;S.add(floor)
+ floor.position.set(75,courtBase-2.2,-45.5);floor.rotation.x=-Math.PI/2;S.add(floor)
  for(const z of [near,far]){
-  court(78,-1.1,z,50,2.2,.08,0x8dd8e7)
-  court(78,.015,z,50,.03,.44,ivory)
+  court(75,-1.1,z,50,2.2,.08,0x8dd8e7)
+  court(75,.015,z,50,.03,.44,ivory)
  }
  for(const x of [left,right]){
-  court(x,-1.1,-66.5,.08,2.2,25,0x8dd8e7)
-  court(x,.015,-66.5,.44,.03,25,ivory)
+  court(x,-1.1,-45.5,.08,2.2,25,0x8dd8e7)
+  court(x,.015,-45.5,.44,.03,25,ivory)
  }
  for(let i=0;i<10;i++){
   const z=near-1.25-i*2.5
-  court(78,-2.18,z,46,.02,.24,0x124774)
+  court(75,-2.18,z,46,.02,.24,0x124774)
   for(const side of [-1,1]){
-   court(78+side*23,-2.18,z,.22,.02,1.1,0x124774)
-   court(78+side*24.94,-1.1,z,.03,2,.19,0x14457b)
-   court(78+side*24.94,-1,z,.03,.19,.89,0x14457b)
+   court(75+side*23,-2.18,z,.22,.02,1.1,0x124774)
+   court(75+side*24.94,-1.1,z,.03,2,.19,0x14457b)
+   court(75+side*24.94,-1,z,.03,.19,.89,0x14457b)
   }
-  court(103.48,.32,z,.49,.64,.47,ivory);court(103.48,.67,z,.81,.1,.69,0x18619f)
-  sign(String(i+1),103.22,courtBase+.38,z,.4,.37,-Math.PI/2,'#105886')
-  if(i)for(let j=0;j<100;j++)court(53.25+.5*j,-.14,near-2.5*i,.47,.115,.115,j<10||j>=90?0xf04f37:j%2?ivory:i===4||i===5||i===6?0xffce33:0x1d71cd)
+  court(100.48,.32,z,.49,.64,.47,ivory);court(100.48,.67,z,.81,.1,.69,0x18619f)
+  sign(String(i+1),100.22,courtBase+.38,z,.4,.37,-Math.PI/2,'#105886')
+  if(i)for(let j=0;j<100;j++)court(50.25+.5*j,-.14,near-2.5*i,.47,.115,.115,j<10||j>=90?0xf04f37:j%2?ivory:i===4||i===5||i===6?0xffce33:0x1d71cd)
  }
- for(let z of [-80.9,-51])for(let x of [50,78,106]){
+ for(let z of [-59.9,-30])for(let x of [47,75,103]){
   court(x,3.6,z,.14,7.2,.14,steel)
   mesh(S,x,courtBase+7.2,z,1.9,.18,.59,0xfff9df,true)
  }
- for(const z of [-56,-76])for(const x of [52.6,53.25]){
+ for(const z of [-35,-55])for(const x of [49.6,50.25]){
   court(x,.19,z,.055,1.05,.055,steel);court(x,.19,z-.66,.055,1.05,.055,steel)
-  for(const dz of [0,-.66])court(52.925,.71,z+dz,.71,.055,.055,steel)
-  if(x>53)for(let i=1;i<=5;i++)court(x,-i*.29,z-.33,.12,.05,.68,steel)
+  for(const dz of [0,-.66])court(49.925,.71,z+dz,.71,.055,.055,steel)
+  if(x>50)for(let i=1;i<=5;i++)court(x,-i*.29,z-.33,.12,.05,.68,steel)
  }
- for(let x of [61,72,84,95]){
-  court(x,.44,-81.8,4,.12,.6,0xc69867);court(x,.81,-82.08,4,.58,.09,0x946242)
-  for(const side of [-1,1])court(x+1.6*side,.21,-81.8,.12,.42,.46,steel)
+ for(let x of [58,69,81,92]){
+  court(x,.44,-60.8,4,.12,.6,0xc69867);court(x,.81,-61.08,4,.58,.09,0x946242)
+  for(const side of [-1,1])court(x+1.6*side,.21,-60.8,.12,.42,.46,steel)
  }
  const water=new T.Mesh(new T.PlaneGeometry(50,25,140,70),new T.ShaderMaterial({
   transparent:true,side:T.DoubleSide,depthWrite:false,uniforms:{time:waterTime},
@@ -670,10 +678,9 @@ sign('←  游泳池',45.92,courtBase+2.22,-26,2.55,.44,-Math.PI/2,'#146273')
     gl_FragColor=vec4(mix(vec3(.015,.52,.71),vec3(.35,.85,.92),f)+shine*.19,.36+.5*f);
    }`
  }))
- water.rotation.x=-Math.PI/2;water.position.set(78,courtBase-.15,-66.5);water.renderOrder=2;S.add(water)
+ water.rotation.x=-Math.PI/2;water.position.set(75,courtBase-.15,-45.5);water.renderOrder=2;S.add(water)
 }
 court(40,-.095,17,12,.17,23,0x40623a)
-court(40,-.095,55,12,.17,53,0x40623a)
 for(let item of S.children.slice(skyStart))outside.add(item)
 batches.forEach((b,i)=>{let all=b.splice(batchStart[i]);if(!all.length)return;
 let inst=new T.InstancedMesh(geo,mat,all.length);all.forEach(([m,c],j)=>{inst.setMatrixAt(j,m);inst.setColorAt(j,c)});outside.add(inst)})
@@ -1003,18 +1010,18 @@ function moveCars(dt){
   if(level>1&&p.z< -5.39&&p.z> -7.41&&p.x> -15.15)info='电梯厅　·　沿小号方向前往 '+level+'23 对面的安全出口'
  if(level===1&&!stair&&!landing&&!occupant){
   info=swimmer.active?(swimmer.climb?'正在上岸':(poolEdge()[0]<=1.15?'靠近池壁　·　按 E 上岸':swimmer.under?'水下　·　松开 Shift 或按空格上浮':'自由游泳　·　按住 Shift 下潜')):
-   p.x>=46&&p.z< -49?'露天泳池　·　走入或跳入水中　·　池边按 E 上岸':
-   p.x>35&&p.x<=46&&p.z< -44?'篮球场　·　从围网开口前往泳池':
-   p.x>46||(p.x>=34&&p.z>5)?'田径场　·　沿小路穿过网球场返回':p.x>12&&p.z>5.4?'网球场　·　两侧通往灰路和田径场':p.x>12?'篮球场　·　远端围网通往泳池':(p.x>(p.z< -9.21?-13.6:-10.86)&&p.x< -7.72&&p.z> -11.29&&p.z<4.95)?'一楼内廊　·　外卖架与自动售货机':p.z>8.5?'T4 宿舍楼　·　沿球场旁灰路返回 T3 宿舍楼':p.x>4.68?'东侧步道　·　连接正门与楼后':p.z>4.98?(p.x> -20.7?'球场旁灰路通往T4 宿舍楼　·　草地可通行':'沿楼侧小路前往正门'):p.x< -20.3?'沿小路绕到楼前　·　正门在东侧':p.z< -11.7?'T3 宿舍楼正门　·　靠近自动开门':p.z< -6.5?'靠近闸机自动通行':'1F　·　入口大厅'
+   p.x>=46&&p.z< -28?'露天泳池　·　走入或跳入水中　·　池边按 E 上岸':
+   p.x>35&&p.x<=46&&p.z< -32?'篮球场　·　从围网开口前往泳池':
+   onPitch()?pitchState()?.teams[pitchId()]?'':'足球场　·　面向球门进攻':p.x>46||(p.x>=34&&p.z>5)?'田径场　·　进入草坪按 H 挑战足球人机':p.x>12&&p.z>5.4?'网球场　·　两侧通往灰路和田径场':p.x>12?'篮球场　·　远端围网通往泳池':(p.x>(p.z< -9.21?-13.6:-10.86)&&p.x< -7.72&&p.z> -11.29&&p.z<4.95)?'一楼内廊　·　外卖架与自动售货机':p.z>8.5?'T4 宿舍楼　·　沿球场旁灰路返回 T3 宿舍楼':p.x>4.68?'东侧步道　·　连接正门与楼后':p.z>4.98?(p.x> -20.7?'球场旁灰路通往T4 宿舍楼　·　草地可通行':'沿楼侧小路前往正门'):p.x< -20.3?'沿小路绕到楼前　·　正门在东侧':p.z< -11.7?'T3 宿舍楼正门　·　靠近自动开门':p.z< -6.5?'靠近闸机自动通行':'1F　·　入口大厅'
  }
  if(level>1&&p.z>3.52&&Math.abs(p.x)<1.12)info='面朝栏杆按空格跳到楼下　·　沿路牌返回正门'
  if(level===1){
-  const area=swimmer.active?'游泳池':p.x>=46&&p.z< -49?'泳池区':p.x>46||p.x>=34&&p.z>5?'田径场':onCourt()?'篮球场':onTennis()?'网球场':'入口大厅'
+  const area=swimmer.active?'游泳池':p.x>=46&&p.z< -28?'泳池区':onPitch()?'足球场':p.x>46||p.x>=34&&p.z>5?'田径场':onCourt()?'篮球场':onTennis()?'网球场':'入口大厅'
   const label='1 F　·　'+area
   if($('level').textContent!==label)$('level').textContent=label
  }
  if($('travel').textContent!==info)$('travel').textContent=info;
- $('bar').style.visibility=info?'hidden':'visible'
+ $('bar').style.visibility=info||onPitch()?'hidden':'visible'
 }
 
 startZone()
@@ -1400,16 +1407,17 @@ barrier(12,(gateB+28.5)/2,.1,28.5-gateB)
 for(let z of [5.5,28.5])barrier(23,z,22,.1)
 barrier(34,(5.5+trackA)/2,.1,trackA-5.5)
 barrier(34,(28.5+trackB)/2,.1,28.5-trackB)
-barrier(40,5.25,12,.5);barrier(34,66.75,.1,76.5)
-barrier(46,-78,.1,38);barrier(97,-97,102,.1);barrier(91,104.7,114,.1);barrier(147.8,3.85,.1,201.7)
-barrier(138.7,pitchZ,4.2,39)
-for(let x of [50,134])for(let z of stadiumLights)barrier(x,z,.24,.24)
+barrier(40,5.25,12,.5);barrier(34,34.25,.1,11.5)
+barrier(46,-61,.1,4);barrier(86,-63,80,.1);barrier(80,39.9,92,.1);barrier(125.9,-11.5,.1,103)
+barrier(84,36.64,31,3.35)
+for(let x of stadiumLights)for(let z of [-17,34.8])barrier(x,z,.21,.21)
 for(let s of [-1,1]){
- for(let side of [-1,1])barrier(pitchX+side*(postX+.06),pitchZ+s*pitchEnd,.12,.12)
- barrier(pitchX,pitchZ+s*(pitchEnd+1.6),7.32,.04)
+ const x=pitchX+s*pitchEnd
+ for(let side of [-1,1])barrier(x+s*.675,pitchZ+side*(postX+.05),1.45,.1)
+ barrier(x+s*1.35,pitchZ,.04,5.1)
 }
-for(let z of [-80.9,-51])for(let x of [50,78,106])barrier(x,z,.15,.15)
-for(let x of [61,72,84,95])barrier(x,-81.8,4,.6)
+for(let z of [-59.9,-30])for(let x of [47,75,103])barrier(x,z,.15,.15)
+for(let x of [58,69,81,92])barrier(x,-60.8,4,.6)
 for(let [lo,hi] of fenceRuns){
  barrier(46,(lo+hi)/2,.11,hi-lo)
  shell(46,.21,(lo+hi)/2,.12,.42,hi-lo,0x264c50)
@@ -1930,15 +1938,16 @@ const freeHalo=new T.Mesh(new T.PlaneGeometry(1.18,1.18),portalMat)
 freeHalo.position.set(0,1.13,.09);freeDoor.add(freeHalo)
 function travelInput(error=false){
  keys={};drag=false;pin=''
- panel(error?'没有这个房号，请重输':'自由穿越　·　选择目的地','<section class="destinations"><kbd>B</kbd> 篮球场　 <kbd>T</kbd> 网球场</section><em id="digits">_ _ _</em>','宿舍请输入 201–934，每层 01–34　·　回车前往　E 取消')
+ panel(error?'没有这个房号，请重输':'自由穿越　·　选择目的地','<section class="destinations"><kbd>B</kbd> 篮球场　 <kbd>T</kbd> 网球场　 <kbd>F</kbd> 足球场</section><em id="digits">_ _ _</em>','宿舍请输入 201–934，每层 01–34　·　回车前往　E 取消')
 }
-function courtTravel(basket){
+function courtTravel(basket,football=false){
  pin=null;keys={};focus=null;drag=false;$('huntPanel').hidden=true
  setFloor(1)
- if(basket)p.set(20.5,0,-17.25)
+ if(football)p.set(pitchX-.83,0,pitchZ)
+ else if(basket)p.set(20.5,0,-17.25)
  else p.set(13.65,0,9)
- yaw=basket?0:-Math.PI/2;pitch=-.23;vy=0;ground=true;playerHeight=1.52
- say(basket?'篮球场 · 按 E 拾球':'网球场 · 按 E 拿拍')
+ yaw=basket?0:-Math.PI/2;pitch=football?-.385:-.23;vy=0;ground=true;playerHeight=1.52
+ say(football?'足球场 · E 自由赛 / H 人机单挑':basket?'篮球场 · 按 E 拾球':'网球场 · 按 E 拿拍')
  if(room.joined)sendPose()
 }
 function freeTravel(){
@@ -2334,8 +2343,8 @@ function basketPose(dt){
    tip.set(side*.295,-.215+.227*bounce,-.53)
   }
   // Shooting hand cups the underside, guide hand slides to the side.
-  const wrist=releasePoint.clone().add(i?new V(.018,-.133,.073):new V(-.168,.001,.072))
-  const palm=releasePoint.clone().add(i?new V(.01,-.099,.096):new V(-.123,.026,.048))
+  const wrist=releasePoint.clone().add(i?new V(.018,-.133,.073):new V(-.162,.017,.034))
+  const palm=releasePoint.clone().add(i?new V(.01,-.099,.096):new V(-.126,.02,-.006))
   const tuck=Math.sin(Math.PI*lift)
   end.lerp(wrist,lift);tip.lerp(palm,lift)
   end.y-=.058*tuck;tip.y-=.058*tuck
@@ -2348,8 +2357,9 @@ function basketPose(dt){
    end.x+=side*.13*lower;tip.x+=side*.13*lower
   }
   const elbow=new V(side*.337,-.343,-.21)
-  elbow.lerp(i?new V(.28,-.107,-.37):new V(-.237,-.075,-.35),lift)
+  elbow.lerp(i?new V(.28,-.107,-.37):new V(-.319,.009,-.415),lift)
   elbow.addScaledVector(i?new V(-.042,.18,-.17):new V(-.093,-.084,0),flick)
+  if(!i){elbow.x-=.065*tuck;elbow.y+=.089*tuck}
   elbow.y-=.34*smoothRange(recovery,.5,1)
   pose(end,tip,lift,i?flick:0,{shoulder:new V(side*.225,-.282,.038),elbow,
    spread:.018+.009*lift,guide:i?0:lift*(1-flick)})
@@ -2625,7 +2635,7 @@ function huntAim(){
  if(explore){
   if(pin!==null){focus=null;return}
   if(freeDoor.visible&&p.x>4.5&&p.z< -5.1&&ray.intersectObject(freeDoor,true).length)
-   focus={label:'自由穿越　·　宿舍 / 篮球场 / 网球场',act:()=>travelInput()}
+   focus={label:'自由穿越　·　宿舍 / 篮球场 / 网球场 / 足球场',act:()=>travelInput()}
   return
  }
  if(match.won)return
@@ -2664,7 +2674,7 @@ function huntKeys(e){
  if(pin===null)return false
  if(e.repeat)return true
  if(e.code==='KeyE'){pin=null;$('huntPanel').hidden=true;return true}
- if(explore&&(e.code==='KeyB'||e.code==='KeyT')){courtTravel(e.code==='KeyB');return true}
+ if(explore&&['KeyB','KeyT','KeyF'].includes(e.code)){courtTravel(e.code==='KeyB',e.code==='KeyF');return true}
  if(/^[0-9]$/.test(e.key)&&pin.length<3)pin+=e.key
  if(e.key==='Backspace')pin=pin.slice(0,-1)
  if(e.key==='Enter'&&pin.length===3){
@@ -2781,9 +2791,10 @@ function setFloor(n,car=null){
  if(running&&!jumpingOut&&!onStairs(p))say('已到 '+n+' 楼')
 }
 const start232={point:new V(.018,0,-7.333),yaw:Math.PI,pitch:-.077};
-function reset(){spinView=0;leaveWater();if(room.local)endPractice();if(carried)putBack(carried);dunk=null;follow=0;leaveTennis();jumpingOut=false;playerHeight=1.52;setFloor(2);p.copy(start232.point);yaw=start232.yaw;pitch=start232.pitch;vy=0;ground=true;for(let b of [...blocks])if(body(p).intersectsBox(b)){S.remove(b.obj);walls.splice(walls.indexOf(b),1);blocks.splice(blocks.indexOf(b),1)}}beginHunt()
+function reset(){if(started){kickStart=null;soloPitch.leave(1)}spinView=0;leaveWater();if(room.local)endPractice();if(carried)putBack(carried);dunk=null;follow=0;leaveTennis();jumpingOut=false;playerHeight=1.52;setFloor(2);p.copy(start232.point);yaw=start232.yaw;pitch=start232.pitch;vy=0;ground=true;for(let b of [...blocks])if(body(p).intersectsBox(b)){S.remove(b.obj);walls.splice(walls.indexOf(b),1);blocks.splice(blocks.indexOf(b),1)}}beginHunt()
 const instructions='自由探索宿舍与球场，或挑战 232 密钥。'
 function front(){
+ if(started){soloPitch.leave(1);kickStart=null}
  if(room.local)endPractice()
  $('multi').hidden=false;$('roomHud').hidden=true
  started=false;explore=false;match.lost=false;reset()
@@ -2793,6 +2804,7 @@ function front(){
 }
 function pause(){
  if(!running)return
+ kickStart=null;boot.visible=false
  stopTrick();if(dunk)dunk.held=false
  $('invite').hidden=!room.joined;$('invite').textContent='复制邀请链接 · '+room.code
  for(let m of [gripArm,tossArm,bat,serveBall,arms,palmBall,arcPreview])m.visible=false
@@ -2808,7 +2820,7 @@ function launch(free){
   $('hud').classList.remove('hunting')
  }
  resumeGame()
- say(explore?'233 旁传送门可直达球场　·　一楼可打篮球和网球':'按 E 穿越旋涡门，按住 Tab 查看线索')
+ say(explore?'233 旁传送门可直达球场　·　一楼可打篮球、网球和踢足球':'按 E 穿越旋涡门，按住 Tab 查看线索')
 }
 function resumeGame(){
  $('multi').hidden=true
@@ -2830,6 +2842,7 @@ if(e.code==='CapsLock'){e.preventDefault();return}
 if(e.code=='Escape'){document.exitPointerLock();pause()}
 let car=inside()
 if(car&&/^[1-9]$/.test(e.key)){choose(car,+e.key);return}
+if(pitchKey(e.code))return
 if(swimmer.active&&e.code==='KeyE'){climbOut();return}
 if(onCourt()&&e.code==='KeyH'&&explore&&!myDuel()){
  if(room.joined)command('bot',0)
@@ -2882,6 +2895,7 @@ if(Math.abs(q.x)>2||q.z< -2.9||q.z>2.85||q.y>3.1||b.intersectsBox(body(p))||wall
 b.level=level;b.obj=mesh(S,...q.toArray(),.298,.298,.298,colors[slot]);walls.push(b);blocks.push(b)}
 onmousedown=e=>{
  if(!running||dunk||(room.joined||room.local)&&duelBusy())return
+ if(e.button===0&&pitchDown())return
  if(e.button===0&&trySwipe())return
  if(trick&&e.button===0)stopTrick()
  if(onTennis()&&tennis.bat){if(e.button===0)swingBat();return}
@@ -2896,6 +2910,7 @@ onmousedown=e=>{
  if(document.pointerLockElement)build(e.button);else drag={moved:false}
 }
 onmouseup=e=>{
+ if(e.button===0&&pitchUp())return
  if(e.button===0&&dunk){dunk.held=false;return}
  if(running&&carried&&e.button===0){shoot();return}
  if(drag&&!drag.moved&&running)build(e.button)
@@ -3135,7 +3150,7 @@ if(running){animateDoors(dt);moveCars(dt);entrances(dt);for(let i=0;i<3;i++)step
 let status=playerHeight<1.51?'▼ 下蹲':keys.CapsLock?'» 加速中':'';
 if($('stance').textContent!==status)$('stance').textContent=status;const dip=trick?Math.sin(Math.PI*trick.u)**2:0
 if(trick&&!trick.spin)C.position.y-=dip*.19
-spinCamera(dt);C.updateMatrixWorld();aim();sports(Math.min(.12,frameTime));swimFrame();huntTick(Math.min(.3,frameTime),t)}
+spinCamera(dt);C.updateMatrixWorld();aim();sports(Math.min(.12,frameTime));swimFrame();footballFrame(dt,t);huntTick(Math.min(.3,frameTime),t)}
 else {arms.visible=arcPreview.visible=palmBall.visible=bat.visible=serveBall.visible=gripArm.visible=tossArm.visible=false;spirit.visible=ownerTag.visible=spiritTag.visible=false;if(level===2&&!match.lost){C.position.copy(start232.point);C.position.y+=1.44;C.rotation.set(start232.pitch,start232.yaw,0,"YXZ")}ghost.visible=false}
 parts.forEach((g,i)=>g.rotation.set(0,.11*Math.sin(t+i),-.16+.045*Math.sin(t*2+i)));
 stars.forEach(({g,y})=>{g.rotation.y=running?t*1.6:-.4;g.visible=running&&!targets[3+stars.findIndex(a=>a.g===g)].done;g.position.y=y+.052*Math.sin(t*2.6)});

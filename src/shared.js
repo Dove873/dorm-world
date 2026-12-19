@@ -369,3 +369,131 @@ function endPractice(){
  removeMate(5);roundMove=null;room.local=null;room.world=null;room.id=0
  room.releasing=false;dunk=null;stopTrick();balls.forEach(putBack)
 }
+
+// The same football simulation runs locally or on the room worker.
+const soloPitch=new Football(new Map(),()=>{})
+const footballBot=addMate({id:6,name:'阿锋'})
+const matchBall=new T.Group()
+S.add(matchBall)
+const whiteBall=new T.Mesh(new T.SphereGeometry(.12,32,20),new T.MeshBasicMaterial({color:0xfffcf1}))
+matchBall.add(whiteBall)
+{
+ const verts=new T.IcosahedronGeometry(1,0).attributes.position
+ const seen=new Set(),panel=new T.CircleGeometry(.047,5),black=new T.MeshBasicMaterial({color:0x14233a})
+ for(let i=0;i<verts.count;i++){
+  const dir=new V().fromBufferAttribute(verts,i).normalize(),key=dir.toArray().join()
+  if(seen.has(key))continue
+  seen.add(key)
+  const patch=new T.Mesh(panel,black)
+  patch.position.copy(dir).multiplyScalar(.1205)
+  patch.quaternion.setFromUnitVectors(new V(0,0,1),dir)
+  matchBall.add(patch)
+ }
+}
+const boot=new T.Group();C.add(boot)
+mesh(boot,0,.12,0,.113,.32,.124,0x21386d)
+mesh(boot,0,-.01,-.058,.137,.099,.246,0xf5763e)
+mesh(boot,0,-.061,-.058,.14,.018,.25,ivory)
+let kickStart=null,bootTime=0
+const pitchState=()=>room.joined?room.world?.football:soloPitch.state
+function pitchId(){return room.joined?room.id:1}
+function onPitch(){return Football.inside([level,p.x,p.y,p.z])}
+function pitchAction(i,power=0){
+ if(room.joined)return command('football',i,power)
+ soloPitch.players.set(1,[level,p.x,p.y,p.z,yaw])
+ soloPitch.action(1,['join','cpu','exit','kick','tackle'][i],power)
+}
+function pitchKey(code){
+ if(!onPitch()||!['KeyE','KeyH','KeyN'].includes(code))return false
+ const f=pitchState()
+ if(code==='KeyN'){kickStart=null;pitchAction(2)}
+ else if(f?.winner)say('先按 N 结束本局')
+ else if(!f)say('请刷新联机页面')
+ else if(f.bot)say('人机对战进行中')
+ else if(code==='KeyH'&&Object.keys(f?.teams||{}).some(id=>+id!==pitchId()))say('同学正在踢球，按 E 加入比赛')
+ else if(f.lock)say('请等中圈重新开球')
+ else pitchAction(code==='KeyH'?1:0)
+ return true
+}
+function pitchDown(){
+ const f=pitchState(),id=pitchId()
+ if(!onPitch()||!f?.teams[id])return false
+ if(!f.lock&&!f.winner&&!(f.cool[id]>0)){
+  if(f.owner===id)kickStart=performance.now()
+  else if(f.owner&&f.teams[id]!==f.teams[f.owner]){pitchAction(4);bootTime=.37}
+ }
+ return true
+}
+function pitchPower(){return Math.min(1,(performance.now()-kickStart)/940)}
+function pitchUp(){
+ if(kickStart===null)return false
+ const power=pitchPower();kickStart=null
+ if(running&&onPitch()&&pitchState()?.owner===pitchId()){
+  pitchAction(3,power);bootTime=.37
+ }
+ return true
+}
+function kickPose(m,f){
+ if(f.kick===m.id&&f.cool[m.id]>.35)m.limbs[2].rotation.x=1.42*Math.sin((.72-f.cool[m.id])*Math.PI/.37)
+}
+function footballFrame(dt,t){
+ const here=onPitch(),id=pitchId()
+ if(!room.joined){
+  if(!here)soloPitch.leave(1)
+  else{
+   soloPitch.players.set(1,[level,p.x,p.y,p.z,yaw])
+   soloPitch.tick(dt)
+  }
+ }
+ const f=pitchState(),b=footballBot
+ matchBall.visible=!!f&&level===1
+ b.g.visible=!!f?.bot&&level===1
+ bootTime=Math.max(0,bootTime-dt);boot.visible=false
+ if(!f)return
+ if(b.g.visible){
+  const a=f.bot
+  b.to.set(a[1],0,a[3])
+  const moving=b.g.position.distanceToSquared(b.to)>.002
+  b.g.position.lerp(b.to,b.g.position.distanceTo(b.to)>4?1:1-Math.exp(-20*dt))
+  b.tag.quaternion.copy(C.quaternion);b.body.rotation.y=a[4]
+  b.limbs.forEach((limb,i)=>limb.rotation.x=moving&&!f.lock?.62*Math.sin(t*11)*[1,-1,-1,1][i]:0)
+  kickPose(b,f)
+ }
+ if(matchBall.visible){
+  const q=new V(...f.q)
+  if(f.owner===id&&here&&!f.lock){
+   const reach=1.16+.1*Math.sin(t*10)
+   q.set(p.x-Math.sin(yaw)*reach,.12,p.z-Math.cos(yaw)*reach)
+   q.x=T.MathUtils.clamp(q.x,pitchX-pitchEnd+.14,pitchX+pitchEnd-.14)
+   q.z=T.MathUtils.clamp(q.z,pitchZ-13.86,pitchZ+13.86)
+  }
+  const dist=matchBall.position.distanceTo(q)
+  const old=matchBall.position.clone()
+  matchBall.position.lerp(q,dist>4||f.owner===id?1:1-Math.exp(-30*dt))
+  matchBall.rotation.z-=(matchBall.position.x-old.x)/.12
+  matchBall.rotation.x+=(matchBall.position.z-old.z)/.12
+ }
+ if(!here||f.owner!==id||f.lock)kickStart=null
+ if(!here)return
+ const team=f.teams[id]
+ $('courtUI').hidden=false;$('meter').hidden=kickStart===null
+ $('total').textContent='足球　蓝 '+f.score[0]+' : '+f.score[1]+' 橙　先到 3 球'
+ if(!team){
+  $('action').textContent=f.bot?'人机赛进行中 · 观战':'E 加入自由赛 · H 挑战阿锋'
+  return
+ }
+ hand.visible=false
+ if(bootTime){
+  const u=1-bootTime/.37,k=Math.sin(Math.PI*u)
+  boot.visible=true;boot.position.set(.23-.135*k,-.76+.35*k,-.44-.52*k)
+  boot.rotation.x=1.21*k;boot.rotation.z=-.22*k
+ }
+ if(kickStart!==null){$('sweet').hidden=true;$('power').style.width=pitchPower()*100+'%';$('power').style.background='#7deac7'}
+ const dx=f.q[0]-p.x,dz=f.q[2]-p.z
+ const target=f.owner===id?[pitchX+team*pitchEnd-p.x,pitchZ-p.z]:[dx,dz]
+ const angle=Math.atan2(-target[0],-target[1])-yaw
+ const arrow=['↑','↖','←','↙','↓','↘','→','↗'][((Math.round(angle*4/Math.PI)%8)+8)%8]
+ const hint=f.owner===id?'攻'+(team>0?'橙':'蓝')+'门 '+arrow+' · 左键短传 / 蓄力射门':
+  '足球 '+arrow+' '+Math.round(Math.hypot(dx,dz))+' 米 · '+(!f.owner?'靠近带球':f.teams[f.owner]===team?'接应队友':f.cool[id]>0?'收脚中':'靠近左键抢断')
+ $('action').textContent=(f.winner?(f.winner===1?'蓝':'橙')+'方获胜':f.lock?'进球！即将中圈开球':hint)+' · N 退出'
+}

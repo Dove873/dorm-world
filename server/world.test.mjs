@@ -140,3 +140,40 @@ for(const x of [20.5,23,18,21]){
  assert(bot[3]<=pz&&Math.abs(bot[1]-px)<.205)
 }
 console.log('Push, blocking, defensive footwork OK')
+
+const pitch=new World(()=>{})
+const field=pitch.data.football
+const football=(id,op,q=0)=>pitch.action(id,['football',op,q])
+const locate=(id,x,z=9)=>pitch.pose(id,[1,x,0,z,id===1?-Math.PI/2:Math.PI/2,1.52,0,0])
+const runPitch=n=>{for(let i=0;i<n;i++)pitch.tick(.05)}
+for(let i=1;i<=2;i++){pitch.join(i);locate(i,i===1?83.2:86);football(i,0)}
+runPitch(12)
+assert.equal(field.owner,1)
+assert.deepEqual(field.teams,{1:1,2:-1})
+football(2,4)
+assert.equal(field.owner,2)
+football(1,4)
+assert.equal(field.owner,2)
+locate(2,86,17)
+pitch.leave(2)
+assert.equal(field.owner,0)
+locate(1,84,17);runPitch(2)
+football(1,2);locate(1,83.2)
+football(1,0);runPitch(3)
+for(let point=1;point<=3;point++){
+ assert.equal(field.owner,1)
+ football(1,3,1);runPitch(26)
+ assert.equal(field.score[0],point)
+ runPitch(36)
+}
+assert.equal(field.winner,1)
+football(1,2);football(1,1)
+assert(field.bot)
+runPitch(50)
+assert.equal(field.owner,6)
+runPitch(110)
+assert.equal(field.score[1],1)
+locate(1,43)
+assert.equal(field.bot,null)
+assert(!pitch.football.active)
+console.log('Football teams, steals, shots, restart, win, AI and exit OK')

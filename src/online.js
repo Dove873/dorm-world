@@ -2,7 +2,7 @@ function roomPanel(open){
  $('choices').hidden=open
  $('lobby').hidden=!open
  $('roomStatus').textContent=''
- $('intro').textContent=open?'邀请同学一起探索校园，最多 4 人。篮球、网球、门和电梯实时同步。':instructions
+ $('intro').textContent=open?'邀请同学一起探索校园，最多 4 人。篮球、足球、网球、门和电梯实时同步。':instructions
 }
 function roomCount(){
  const text=room.code+'　·　'+(1+room.peers.size-Number(room.peers.has(5)))+'/4 人'
@@ -37,7 +37,7 @@ function addMate({id,name,state}){
  if(room.peers.has(id))removeMate(id)
  const g=new T.Group(),body=new T.Group(),limbs=[]
  S.add(g);g.add(body)
- const shirt=[0,0x297cba,0xe46e39,0x23a877,0xb071e0,0xff9845][id]
+ const shirt=[0,0x297cba,0xe46e39,0x23a877,0xb071e0,0xff9845,0xf05b35][id]
  const box=(x,y,z,w,h,d,color)=>mesh(body,x,y,z,w,h,d,color)
  box(0,.942,0,.385,.55,.24,shirt)
  box(0,1.436,0,.385,.398,.365,skinTone)
@@ -58,7 +58,9 @@ function addMate({id,name,state}){
  racket.rotation.x=-2.32;racket.position.y=-.51;limbs[3].add(racket)
  lime.position.y=-.61;limbs[1].add(lime);lime.visible=racket.visible=false
  const mate={id,racket,lime,g,body,limbs,tag,state:null,to:new V(),name,action:-1}
- room.peers.set(id,mate);g.visible=false
+ g.visible=false
+ if(id===6)return mate
+ room.peers.set(id,mate)
  if(state)setMate(id,state)
 }
 function setMate(id,state){
@@ -101,6 +103,7 @@ function onlineFrame(dt,t){
   body.position.y=swimming?.92:0
   if(swimming)tag.position.y=Math.max(1.98,.48-g.position.y)
   animateMate(m,t,moving)
+  if(room.world?.football)kickPose(m,room.world.football)
  }
 }
 function connectRoom(create){

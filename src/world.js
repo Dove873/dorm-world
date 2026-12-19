@@ -12,11 +12,13 @@ function courtAt(a){
  if(!a||a[0]!==1)return -1
  return hoops.findIndex((h,i)=>i%2===0&&Math.abs(a[1]-h.x)<=8&&Math.abs(a[3]-h.z-12.425)<=15)
 }
+const Pitch=physics.Football||Football
 return class World{
  constructor(emit){
   this.emit=emit
   this.players=new Map()
-  this.data={invite:null,duel:null,night:false,doors:{},cars:[car(.604,1),car(-2.64,5)],balls:hoops.map((_,i)=>fresh(i)),courts:[court(11.25),court(22.75)],scores:{}}
+  this.football=new Pitch(this.players,()=>this.emit())
+  this.data={football:this.football.state,invite:null,duel:null,night:false,doors:{},cars:[car(.604,1),car(-2.64,5)],balls:hoops.map((_,i)=>fresh(i)),courts:[court(11.25),court(22.75)],scores:{}}
  }
  join(id){this.data.scores[id]=0}
  cancel(id){
@@ -177,6 +179,7 @@ return class World{
   }
  }
  leave(id){
+  this.football.leave(id)
   this.cancel(id)
   this.players.delete(id)
   delete this.data.scores[id]
@@ -195,6 +198,7 @@ return class World{
  }
  pose(id,a){
   this.players.set(id,a)
+  if(!Pitch.inside(a))this.football.leave(id)
   const session=this.data.duel||this.data.invite
   if(session?.ids.includes(id)&&courtAt(a)!==session.court){
    this.cancel(id);this.emit('离开球场，单挑已取消')
@@ -238,6 +242,7 @@ return class World{
    return this.emit()
   }
   if(floor!==1)return
+  if(op==='football')return this.football.action(id,['join','cpu','exit','kick','tackle'][i],args[0])
   if(op==='swipe'||op==='block')return this.defend(id,op==='block')
   if(['bot','invite','accept','decline','quit'].includes(op))return this.challenge(id,op,i)
   const duel=this.data.duel
@@ -377,11 +382,13 @@ return class World{
   }
  }
  active(){
+  if(this.football.active)return true
   if(this.data.duel&&!this.data.duel.winner)return true
   if(this.data.invite||this.data.duel?.lock>0)return true
   return this.data.balls.some(b=>b.v.some(Boolean))||this.data.courts.some(t=>t.q)||this.data.cars.some(c=>c.phase!=='idle')
  }
  tick(dt){
+  this.football.tick(dt)
   const {invite,duel}=this.data
   const locked=duel?.lock>0
   if(duel&&!duel.winner&&!locked){
