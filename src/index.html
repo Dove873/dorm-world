@@ -75,7 +75,7 @@ main{max-height:100vh;overflow:auto;padding:20px 12px 22px 0}
 #turnShade{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse,#06112400 25%,#0611249e 100%)}
 </style><body>
 <div id="turnShade"></div><div id="hud"><div id="roomHud" hidden></div><div id="courtUI" hidden><b id="total"></b><div id="action"></div><div id="meter"><div id="power"></div><div id="sweet"></div></div></div><div id="book"></div><div id="danger"></div><div id="huntPanel" hidden></div><div id="log" hidden></div><div id="stance" style="position:absolute;left:21px;top:128px;color:#96f2dc;font-weight:bold"></div><div id="level">2 F</div><div id="travel"></div><div id="score"></div><div id="help">按住 CapsLock 加速　 Shift 下蹲　 E 开关门 / 互动　 L 开关灯　 R 回到起点　 Z 飞行　 Esc 暂停</div><svg id="aim" width="17" height="17" viewBox="0 0 18 18" style="filter:drop-shadow(0 1px 1px #101427)"><path d="M9 1v5m0 6v5M1 9h5m6 0h5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="9" r="1.1" fill="currentColor"/></svg><div id="tip"></div><div id="msg"></div><div id="bar"></div></div>
-<div id="menu"><main><small>✦　DORM LIFE　 /　 232</small><h1>寝室世界 <span>2.0</span></h1><h2>熄灯之前</h2><p id="intro">在 2–9 楼找旋涡门，按 E 穿越，3 秒内无法移动。<br>按住 Tab 查记录，推算 232 的三位密钥。<br>避开死神，在 232 门前按 E 解锁并进门。</p><div id="choices">
+<div id="menu"><main><button id=guideOpen>1.0 → 2.0　更新说明与玩法 ↗</button><small>✦　DORM LIFE　 /　 232</small><h1>寝室世界 <span>2.0</span></h1><h2>熄灯之前</h2><p id="intro">在 2–9 楼找旋涡门，按 E 穿越，3 秒内无法移动。<br>按住 Tab 查记录，推算 232 的三位密钥。<br>避开死神，在 232 门前按 E 解锁并进门。</p><div id="choices">
 <button id="free">探索模式 <span>自由穿越 · 无死神</span></button>
 <button id="play">游戏模式 <span>密钥挑战 · 死神追踪</span></button>
 <button id="again" hidden>重新开局</button>
@@ -107,6 +107,72 @@ main{max-height:100vh;overflow:auto;padding:20px 12px 22px 0}
 <div><span>制作者</span> Dove</div>
 <div><span>取景地点</span> T3宿舍楼周边</div>
 </div></main></div>
+<style>
+#guideOpen,#guide button{font-size:14px;padding:9px 13px;border-radius:9px;box-shadow:none;background:#203954;color:#def2ff;border:1px solid #ffffff24}
+#guideOpen{position:absolute;right:3vw;top:4vh;background:#10233bf5;color:#ffdb89;padding:12px 18px}
+#guideOpen:hover,#guide button:hover{border-color:#85e9d6}
+#guide{width:min(650px,94vw);height:min(600px,92dvh);padding:clamp(14px,3vw,28px);background:linear-gradient(145deg,#18324b,#0b162c 68%);color:white;border:1px solid #567587;border-radius:20px;box-shadow:0 18px 88px #0007}
+#guide[open]{display:flex;flex-direction:column;gap:14px}
+#guide::backdrop{background:#050d1dc9;backdrop-filter:blur(5px)}
+#guide header,#guide .pager,#guide nav{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#guide header span{color:#ffda86}
+#guide nav button{flex:1;padding-inline:4px}
+#guide button[aria-pressed=true],#guide .pager button:last-child{background:#94efda;color:#10283b}
+#guide article{overflow:auto;flex:1;min-height:0}
+#guide h3{margin:4px 0 12px;font-size:clamp(20px,4vw,27px)}
+#guide section{border-top:1px solid #ffffff1c;padding:10px 0;line-height:1.65;font-size:15px;color:#d0dfed}
+#guide strong{display:block;color:#96f2dc}
+#guide img{width:100%;height:90px;object-fit:cover;border-radius:10px}
+#guide output{color:#adc7db;font:14px monospace}
+#guide button:disabled{opacity:.38}
+@media(max-width:760px){#guideOpen{position:static;display:block;margin:6px 0;padding:7px 10px}}
+</style>
+<dialog id="guide" aria-label="更新说明与玩法">
+<header><b>寝室世界　<span>1.0 → 2.0</span></b><button aria-label="关闭" id="guideClose">✕</button></header>
+<nav aria-label="章节"></nav>
+<article aria-live="polite"></article>
+<div class="pager"><button>← 上一页</button><output></output><button>下一页 →</button></div>
+</dialog>
+<script>
+(()=>{
+const book=[
+['更新说明','从 232 寝室走到运动场','1.0 → 2.0|从寝室出发，现在可以走出 T3 大厅，沿灰路去 T4、球场和露天泳池。','自由穿越|二楼 233 旁有图形传送菜单。选一张场地图，或输入宿舍号。','空中探索|空手按 Z 起飞，俯瞰跑道和极光。死神挑战和对战期间禁飞。'],
+['更新说明','2.0 可以和同学一起玩','多人房间|最多 4 人一起探索。门、灯光、电梯和球场比分实时同步。','篮球升级|转身突破后可以直接上篮，助跑起跳还能扣篮挂筐。单挑加入抢断、封盖和罚球。','更多运动|在网球场隔网对打，在足球场组队射门，或从篮球场围网开口去游泳。'],
+['游戏模式','探索模式','走出寝室|用 WASD 移动，鼠标环顾。按 E 互动，L 开关灯，CapsLock 加速，Shift 下蹲。','自由飞行|空手在平地按 Z，空格上升，Shift 下降。再按 Z 在运动区降落，其他位置返回起飞点。','重新出发|按 R 回到起点。按 Esc 暂停，可以调整设置或回到首页。'],
+['游戏模式','游戏模式 · 熄灯之前','寻找旋涡门|在 2–9 楼寻找旋涡门，按 E 穿越。等待的 3 秒内无法移动，先确认死神离你够远。','推算密钥|按住 Tab 查看穿越记录，推算本局 232 寝室的三位密钥。','逃回 232|回到二楼，在 232 门前按 E 输入密钥，回车确认，进门才算成功。'],
+['游戏模式','多人联机 · 2–4 人','创建房间|输入昵称，创建房间，复制邀请链接发给同学，再进入 T3 大厅。','加入同学|打开邀请链接或输入 8 位房间码。坐电梯时先等大家进来，再由一人选层。','结束联机|按 Esc 可复制邀请链接或离开房间。最后一人离开时房间关闭。'],
+['场景玩法','T3 宿舍楼','楼层之间|对准电梯按钮按 E 呼梯，进轿厢后按数字键选层。也可以沿楼梯走到半层平台再转弯。','二楼传送门|探索或联机时，在 233 旁按 E，点击场地图或按 B、T、F。去寝室则输入三位房号并回车。','一楼出口|经过闸机从正门出楼，沿灰路前往球场。内廊可以找到外卖架和自动售货机。'],
+['场景玩法','篮球场 · 持球进攻','投篮与传球|按 E 捡球。短按左键传球，长按看虚线轨迹，蓄力进入绿色区松手。','过人上篮|Q 换手，X 胯下。按住 A 或 D 再按 E 转身，可同时按 W。转完在篮筐前 2.8 米内自动上篮。','飞身扣篮|按 CapsLock 助跑，空格起跳，靠近篮筐按左键扣篮。持续按住挂筐，松手落地。','basket.jpg'],
+['场景玩法','篮球场 · 单挑与防守','发起单挑|按 H 挑战阿橙，或对准同场同学按 G 邀请。Y 接受，N 拒绝或退出。先得 11 分获胜，进球换发。','防守时机|球接近地面时按左键抢断，空格起跳封盖，E 抢篮板。贴防时横移，避免一直向前顶人。','犯规处罚|推人或阻挡由进攻方重新开球。打手罚两球，每次按住左键蓄力，在绿区松手。','basket.jpg'],
+['场景玩法','网球场 · 底线对打','准备|走到底线附近，按 E 拿拍，再按 E 拿球。单人可以和人机练习。','发球与接球|面向球网按左键发球。看准来球，移动到球旁再按左键挥拍。','联机对打|同学在同一片场地另一端拿拍。得分方获得下一次发球权，离开场地退出。','tennis.jpg'],
+['场景玩法','足球场 · 三球决胜','加入比赛|按 E 加入自由赛，联机自动分队。空场按 H 挑战人机阿锋。','带球与射门|靠近足球自动带球。鼠标瞄准，轻点左键传球，按住蓄力后松开射门。蓝方攻橙门。','抢断与开球|靠近并面向球按左键抢断。进球后中圈开球，先入 3 球获胜。按 N 退出。','football.jpg'],
+['场景玩法','露天泳池与田径场','寻找泳池|从篮球场沿围网找到游泳池指示牌，穿过开口，走入或跳入水中。','潜水与上岸|WASD 游泳，CapsLock 加速，按住 Shift 下潜，松开或按空格上浮。靠近池壁按 E 上岸。','去跑道|泳池旁是六道环形跑道。也可以从网球场的田径场出口沿小路走过去。']
+]
+const get=id=>document.getElementById(id),d=get('guide'),nav=d.querySelector('nav'),a=d.querySelector('article'),[prev,next]=d.querySelectorAll('.pager button')
+let n=0
+for(const label of new Set(book.map(p=>p[0]))){
+ const btn=document.createElement('button')
+ btn.textContent=label;btn.onclick=()=>show(book.findIndex(p=>p[0]===label));nav.append(btn)
+}
+function show(i){
+ n=Math.max(0,Math.min(i,book.length-1))
+ const [label,title,...rows]=book[n]
+ for(const b of nav.children)b.setAttribute('aria-pressed',b.textContent===label)
+ const pic=rows[3]
+ a.innerHTML='<h3>'+title+'</h3>'+(pic?'<img alt="" src="'+pic+'">':'')+rows.slice(0,3).map(row=>{
+ const [name,text]=row.split('|');return '<section><strong>'+name+'</strong>'+text+'</section>'
+ }).join('')
+ a.scrollTop=0
+ prev.disabled=n===0;next.textContent=n===book.length-1?'完成 ✓':'下一页 →'
+ d.querySelector('output').textContent=(n+1)+' / '+book.length
+}
+prev.onclick=()=>show(n-1)
+next.onclick=()=>n===book.length-1?d.close():show(n+1)
+get('guideClose').onclick=()=>d.close()
+get('guideOpen').onclick=()=>{show(0);d.showModal()}
+d.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();show(n+(e.key==='ArrowLeft'?-1:1))}}
+})()
+</script>
 <script src="three.min.js"></script><script src="football.js"></script><script src="world.js"></script><script src="ballistics.js"></script><script>
 const $=id=>document.getElementById(id),T=THREE,V=T.Vector3,S=new T.Scene,C=new T.PerspectiveCamera(72,1,.025,210),R=new T.WebGLRenderer({antialias:true});
 document.body.prepend(R.domElement);R.setPixelRatio(Math.min(devicePixelRatio,1.6));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;
