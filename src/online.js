@@ -77,7 +77,9 @@ function sendPose(){
  const action=!running?4:dunk?(dunk.hand?(dunk.hand===1?8:7):2):trick?(trick.spin?9:10):carried?chargeStart!==null?5:1:tennis.bat?3:follow?6:0
  const phase=dunk?Math.min(1,dunk.time/dunk.duration):trick?(trick.u*.998+(trick.from>0?1:0))/2:
   action===1?(Math.min(.998,dribble)+(dribbleSide>0?1:0))/2:power()
- const str=JSON.stringify([level,p.x,p.y,p.z,heading%(Math.PI*2),playerHeight,action,phase].map(n=>Math.round(n*1000)/1000))
+ const pose=[level,p.x,p.y,p.z,heading%(Math.PI*2),playerHeight,action,phase].map(n=>Math.round(n*1000)/1000)
+ if(running&&pushing&&myDuel()&&!carried)pose.push(pushing)
+ const str=JSON.stringify(pose)
  if(room.local)return room.local.pose(1,JSON.parse(str))
  if(str!==room.last){room.ws.send(str);room.last=str}
 }

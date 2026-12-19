@@ -105,3 +105,38 @@ freeThrow(true);assert(!d.winner)
 freeThrow(false);assert.equal(d.winner,1)
 assert.equal(d.score[1],11)
 console.log('Steals, fouls, free throws, win OK')
+
+for(const mode of [1,2]){
+ const w=new World(()=>{})
+ for(const id of [1,2]){
+  w.join(id);w.pose(id,[1,20.5,0,-17-id*.8,id===1?0:Math.PI,1.52,0,0])
+ }
+ w.action(1,['invite',2]);w.action(2,['accept',1]);w.tick(1.1)
+ const duel=w.data.duel
+ w.tick(1)
+ assert.equal(duel.fouls[2],0)
+ const guard=w.players.get(2)
+ guard[8]=mode;w.tick(.2);guard[8]=0;w.tick(.1)
+ guard[8]=mode;w.tick(.25);assert.equal(duel.fouls[2],0)
+ w.tick(.18)
+ assert.equal(duel.fouls[2],1)
+ assert.equal(duel.push.kind,mode===1?'推人':'阻挡')
+ assert(duel.push.dz>0)
+ assert.equal(duel.ft,0);assert.equal(duel.attack,1)
+ assert.equal(w.data.balls[duel.ball].owner,1)
+ assert.equal(duel.round,2)
+ w.tick(1)
+ assert.equal(duel.fouls[2],1)
+}
+const ai=new World(()=>{})
+ai.join(1);ai.pose(1,[1,20.5,0,-16,0,1.52,1,.25])
+ai.action(1,['bot',0]);ai.tick(1.1)
+const bot=ai.data.duel.bot
+for(const x of [20.5,23,18,21]){
+ ai.pose(1,[1,x,0,-16,0,1.52,1,.25])
+ const dx=x-bot[1],dz=-16-bot[3],px=bot[1],pz=bot[3]
+ ai.tick(.05)
+ assert((bot[1]-px)*dx+(bot[3]-pz)*dz<1e-6)
+ assert(bot[3]<=pz&&Math.abs(bot[1]-px)<.205)
+}
+console.log('Push, blocking, defensive footwork OK')

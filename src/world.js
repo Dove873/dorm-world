@@ -30,12 +30,12 @@ return class World{
  }
  restart(id){
   const d=this.data.duel
-  this.aiTime=0;this.reach={};this.jumpTime=0
+  this.pressure=0;this.pushId=0;this.aiTime=0;this.reach={};this.jumpTime=0
   if(d.bot){
    const h=hoops[d.hoop],off=id===5
    d.bot.splice(0,8,1,h.x,0,h.z-h.s*(d.ft?(off?4.225:8):(off?6.81:4.7)),(off?h.s:-h.s)>0?Math.PI:0,1.52,off?1:0,0)
   }
-  d.round++;d.attack=id;d.lock=1.05
+  d.round++;d.attack=id;d.lock=1.05;delete d.push
   this.data.balls[d.ball]={owner:id,q:[...hoops[d.ball].home],v:[0,0,0]}
  }
  challenge(id,op,i){
@@ -106,6 +106,30 @@ return class World{
   }else if(gap<1.12&&![9,10].includes(v[6]))this.foul(id)
   else this.emit('抢断落空',id,'steal')
  }
+ checkPressure(dt){
+  const d=this.data.duel,owner=this.data.balls[d.ball].owner
+  const id=d.ids.find(n=>n!==owner),a=this.players.get(id),v=this.players.get(owner)
+  // Only count sustained inward input from a grounded defender in contact.
+  if(this.pushId!==id||d.ft||!v||!a||!a[8]||a[2]>.08||v[2]>.15||
+     v[6]===9||v[6]===4||Math.hypot(a[1]-v[1],a[3]-v[3])>.91)this.pressure=0
+  else if((this.pressure+=dt)>=.4){
+   const gap=Math.hypot(v[1]-a[1],v[3]-a[3])
+   const force=a[8]===1?.76:.22
+   const dx=force*(gap>.01?(v[1]-a[1])/gap:-Math.sin(a[4]))
+   const dz=force*(gap>.01?(v[3]-a[3])/gap:-Math.cos(a[4]))
+   d.fouls[id]++
+   this.beforePush=owner===5?v.slice():null
+   this.restart(owner)
+   d.push={dx,dz,kind:a[8]===1?'推人':'阻挡'}
+   d.lock=1.45
+   if(owner===5){
+    this.botReset=d.bot.slice()
+    d.bot.splice(0,8,...this.beforePush)
+   }
+   this.emit(d.push.kind+'犯规 · 进攻方重新开球',id)
+  }
+  this.pushId=id
+ }
  botStep(dt){
   const d=this.data.duel,a=d.bot,v=this.players.get(d.ids[0]),b=this.data.balls[d.ball],h=hoops[d.hoop]
   if(!v||v[6]===4)return
@@ -116,12 +140,21 @@ return class World{
   if(own){
    x=h.x+1.65*Math.sin(t*2.1);z=h.z-h.s*Math.max(3.45,6.81-1.65*t)
   }else if(defend){
-   const len=Math.hypot(h.x-v[1],h.z-v[3])||1
-   x=v[1]+(h.x-v[1])/len*.98;z=v[3]+(h.z-v[3])/len*.98
+   // Shuffle across the lane or drop towards the rim. Never chase a retreating handler forward.
+   x=v[1]+(h.x-v[1])*.12
+   z=a[3]+h.s*Math.max(0,Math.min((h.z-a[3])*h.s,(v[3]-a[3])*h.s+1.04))
   }else{[x,,z]=b.q}
   const gap=Math.hypot(v[1]-a[1],v[3]-a[3])
-  const step=Math.min(1,dt*(gap<1.25?1.95:3.9)/Math.max(.001,Math.hypot(x-a[1],z-a[3])))
-  if(!d.ft){a[1]+=(x-a[1])*step;a[3]+=(z-a[3])*step}
+  let dx=x-a[1],dz=z-a[3]
+  if(defend&&gap>.001){
+   const nx=(v[1]-a[1])/gap,nz=(v[3]-a[3])/gap
+   const inward=Math.max(0,dx*nx+dz*nz)
+   dx-=inward*nx;dz-=inward*nz
+   if(dz*h.s<0){dz=0;if(dx*nx>0)dx=0}
+  }
+  const speed=defend?(v[6]===9&&gap<1.65?1.75:3.76):gap<1.25?1.95:3.9
+  const step=Math.min(1,dt*speed/Math.max(.001,Math.hypot(dx,dz)))
+  if(!d.ft){a[1]+=dx*step;a[3]+=dz*step}
   a[4]=Math.atan2(a[1]-(own?h.x:v[1]),a[3]-(own?h.z:v[3]))
   const shooting=own&&t>(d.ft?.7:1.5)
   a[6]=own?(shooting?5:1):0;a[7]=shooting?.68:(t*1.75%1)*.5+.5
@@ -129,9 +162,9 @@ return class World{
   a[2]=.82*Math.sin(Math.PI*this.jumpTime/.64)
   if(d.ft&&!own)return
   if(defend&&gap<1.46){
-   if(v[6]===5&&v[7]>.46&&!this.jumpTime){
+   if(gap>.88&&v[6]===5&&v[7]>.46&&!this.jumpTime){
     this.jumpTime=.64;this.defend(5,true)
-   }else if(v[6]===1&&Math.random()<dt*.47)this.defend(5,false)
+   }else if(v[6]===1&&(gap>1.13||v[7]*2%1<.22)&&Math.random()<dt*.38)this.defend(5,false)
   }
   if(!b.owner&&b.q[1]<1.65&&Math.hypot(x-a[1],z-a[3])<1.1){
    this.action(5,['take',d.ball]);if(b.owner===5)this.aiTime=0
@@ -350,12 +383,23 @@ return class World{
  }
  tick(dt){
   const {invite,duel}=this.data
-  if(duel&&!duel.winner&&!duel.lock){
+  const locked=duel?.lock>0
+  if(duel&&!duel.winner&&!locked){
    for(const id of duel.ids)this.reach[id]=Math.max(0,(this.reach[id]||0)-dt)
-   if(duel.bot)this.botStep(dt)
+   this.checkPressure(dt)
+   if(duel.bot&&!duel.lock)this.botStep(dt)
   }
   if(invite&&(invite.left-=dt)<=0){this.data.invite=null;this.emit('邀请已过期')}
-  if(duel?.lock>0&&(duel.lock=Math.max(0,duel.lock-dt))===0)this.emit()
+  if(locked&&duel.push&&duel.attack===5){
+   const t=Math.min(1,(1.45-duel.lock+dt)/.32),u=Math.min(1,Math.max(0,(1.05-duel.lock+dt)/.95))
+   const blend=u*u*(3-2*u)
+   for(const i of [1,3]){
+    const start=this.beforePush[i]+(i===1?duel.push.dx:duel.push.dz)*t*(2-t)
+    duel.bot[i]=start+(this.botReset[i]-start)*blend
+   }
+   if(u===1)duel.bot.splice(0,8,...this.botReset)
+  }
+  if(locked&&(duel.lock=Math.max(0,duel.lock-dt))===0)this.emit()
   const {cars,courts,balls}=this.data
   for(const c of cars)if(c.phase!=='idle')this.lift(c,dt)
   const steps=Math.ceil(dt*240)

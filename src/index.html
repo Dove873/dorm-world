@@ -2099,9 +2099,11 @@ const trickLegs=[-1,1].map(side=>({
  shin:mesh(legsView,0,0,0,.126,1,.129,0x344979,true),
  shoe:mesh(legsView,0,0,0,.164,.115,.295,0xe2f1ff,true)
 }))
-function startTrick(spin){
+function startTrick(spin,dir=keys.KeyA?1:keys.KeyD?-1:dribbleSide){
  if(!carried||!ground||trick||dunk||chargeStart!==null||!onCourt())return
- trick={spin,from:dribbleSide,dir:keys.KeyA?1:keys.KeyD?-1:-dribbleSide,time:0,u:0}
+ if(spin&&performance.now()<spinReady)return
+ if(spin)spinReady=performance.now()+960
+ trick={spin,from:spin?dir:dribbleSide,dir,time:0,u:0,heading:yaw,beat:spin&&contactSpeed()<.91}
 }
 function stopTrick(){
  if(trick){
@@ -2666,6 +2668,9 @@ if(onCourt()&&e.code==='KeyH'&&explore&&!myDuel()){
 if((room.joined||room.local)&&onCourt()&&duelKey(e.code))return
 if(myDuel()?.ft&&['Space','KeyQ','KeyX','KeyF','KeyR'].includes(e.code))return
 if((room.joined||room.local)&&duelBusy())return
+if(myDuel()&&!myDuel().ft&&carried&&(e.code==='KeyA'||e.code==='KeyD')&&!keys.KeyS){
+ startTrick(true,e.code==='KeyA'?1:-1)
+}
 if(e.code==='KeyF'||e.code==='KeyX'){startTrick(e.code==='KeyF');return}
 if(trick&&e.code==='Space')stopTrick()
 if(e.code==='KeyQ'&&!trick&&carried&&ground&&chargeStart===null){dribbleSide*=-1;dribble=0;return}
@@ -2704,6 +2709,7 @@ if(Math.abs(q.x)>2||q.z< -2.9||q.z>2.85||q.y>3.1||b.intersectsBox(body(p))||wall
 b.level=level;b.obj=mesh(S,...q.toArray(),.298,.298,.298,colors[slot]);walls.push(b);blocks.push(b)}
 onmousedown=e=>{
  if(!running||dunk||(room.joined||room.local)&&duelBusy())return
+ if(e.button===0&&trySwipe())return
  if(trick&&e.button===0)stopTrick()
  if(onTennis()&&tennis.bat){if(e.button===0)swingBat();return}
  if(carried){
@@ -2750,10 +2756,20 @@ let key=k=>+!!keys[k];yaw+=(key('ArrowLeft')-key('ArrowRight'))*dt*2;pitch=T.Mat
 const car=inside()
 if(car&&(car.phase==='ride'||car.phase==='closing')){momentum.set(0,0,0);return}
 const desiredVelocity=new V(key('KeyD')-key('KeyA'),0,key('KeyS')-key('KeyW')).normalize().applyAxisAngle(new V(0,1,0),yaw)
+guardMotion(desiredVelocity)
 desiredVelocity.multiplyScalar(contactSpeed()*pref.pace*(playerHeight<1.51?1.15:keys.CapsLock?sprintSpeed:walkSpeed))
+if(trick?.spin&&ground){
+ // Plant across the defender, then accelerate past the outside shoulder.
+ const {dir,heading,u,beat}=trick
+ const side=Math.sin(Math.PI*Math.min(1,u/.73))
+ const drive=smoothRange(u,.16,.65)
+ desiredVelocity.set(-dir*side*(beat?4.9:3.65),0,-drive*(beat?5.5:key('KeyW')?walkSpeed:1.1))
+ desiredVelocity.applyAxisAngle(new V(0,1,0),heading)
+ coastTime=0
+}
 // Retain sprint velocity through takeoff. Braking is linear and independent of frame rate.
 const speed=momentum.length(),target=desiredVelocity.length()
-if(keys.CapsLock&&target&&!duck)coastTime=.33
+if(keys.CapsLock&&target&&!duck&&!trick?.spin&&!pushing)coastTime=.33
 else coastTime=Math.max(0,coastTime-dt)
 const coasting=coastTime>0&&!duck
 if(ground||!onCourt()){

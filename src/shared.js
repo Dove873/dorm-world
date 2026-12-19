@@ -221,10 +221,17 @@ function opponent(){
  }
  return target
 }
+function trySwipe(){
+ const d=myDuel()
+ if(!d||d.ft||carried||duelBusy())return false
+ if(room.world.balls[d.ball].owner&&performance.now()>swipeAt+860){
+  swipeAt=performance.now();command('swipe',0)
+ }
+ return true
+}
 function duelKey(code){
  const inv=room.world.invite
  if(myDuel()&&!duelBusy()&&!myDuel().ft&&!carried){
-  if(code==='KeyJ'){if(performance.now()>swipeAt+860){swipeAt=performance.now();command('swipe',0)}return true}
   if(code==='Space'&&ground)command('block',0)
  }
  if(code==='KeyN'&&myDuel()){command('quit',0);return true}
@@ -242,7 +249,8 @@ function duelKey(code){
 function beginRound(d){
  const h=hoops[d.hoop],attack=d.attack===room.id
  const face=(attack?h.s:-h.s)>0?Math.PI:0
- roundMove={start:performance.now(),from:p.clone(),to:new V(h.x,0,h.z-h.s*(d.ft?(attack?4.225:8):attack?6.81:4.7)),
+ pushing=0;swipeAt=-1000;spinReady=0
+ roundMove={push:d.push,start:performance.now(),from:p.clone(),to:new V(h.x,0,h.z-h.s*(d.ft?(attack?4.225:8):attack?6.81:4.7)),
   yaw,pitch,turn:Math.atan2(Math.sin(face-yaw),Math.cos(face-yaw)),attack}
  stopTrick();dunk=null;follow=0;chargeStart=null;room.releasing=false
  momentum.set(0,0,0);takeoff.set(0,0,0);keys={};vy=0;ground=true
@@ -250,8 +258,16 @@ function beginRound(d){
 function moveRound(){
  const m=roundMove
  if(!m)return
- const t=smoothRange(performance.now()-m.start,100,1000)
+ const elapsed=performance.now()-m.start
+ const t=smoothRange(elapsed-(m.push?400:0),100,1000)
  p.lerpVectors(m.from,m.to,t)
+ if(m.push&&m.attack){
+  const u=Math.min(1,elapsed/320),amount=u*(2-u)*(1-t)
+  // Keep the recoil inside the court so an edge foul cannot end the match.
+  const h=hoops[myDuel().court],center=h.z+12.425
+  p.x=T.MathUtils.clamp(p.x+m.push.dx*amount,h.x-7.98,h.x+7.98)
+  p.z=T.MathUtils.clamp(p.z+m.push.dz*amount,center-14.98,center+14.98)
+ }
  p.x+=(m.attack?1:-1)*.65*Math.sin(Math.PI*t)
  yaw=m.yaw+m.turn*t;pitch=m.pitch+((m.attack?(myDuel()?.ft?.3:.17):-.08)-m.pitch)*t
  if(t===1)roundMove=null
@@ -268,8 +284,8 @@ function duelHud(){
    $('action').textContent='打手犯规 · 第 '+(3-d.ft)+' / 2 罚 · '+(d.attack===room.id?(carried?'左键蓄力，绿区松开':'罚球中'):playerLabel(d.attack)+' 罚球')+' · N 结束'
    return
   }
-  const role=duelBusy()?(d.attack===room.id?'你发球 · 弧顶就位':'你防守 · 弧内就位'):
-   carried?(contactSpeed()<1?'贴防减速 · X 护球 / F 转身':'进攻 · 对准比赛篮筐投篮'):room.world.balls[d.ball].owner?(performance.now()-swipeAt<860?'收手中 · 保持防守距离':'J 抢断 · 空格封盖 · 小心打手'):'E 抢篮板'
+  const role=duelBusy()&&d.push?d.push.kind+'犯规 · 进攻方重新开球':duelBusy()?(d.attack===room.id?'你发球 · 弧顶就位':'你防守 · 弧内就位'):
+   carried?(contactSpeed()<1?'贴防 · A 左转身 / D 右转身 · X 护球':'进攻 · 对准比赛篮筐投篮'):room.world.balls[d.ball].owner?(performance.now()-swipeAt<860?'收手中 · 保持防守距离':pushing?'停止前顶！小心推人犯规':'左键抢断 · 空格封盖 · 横移跟防'):'E 抢篮板'
   $('action').textContent=role+' · 犯规 '+d.ids.map(id=>d.fouls[id]).join(' : ')+' · N 结束'
  }else if(inv?.ids.includes(room.id)){
   $('action').textContent=inv.ids[0]===room.id?'等待对方接受单挑…':playerLabel(inv.ids[0])+' 邀你单挑 · Y 接受 / N 拒绝'
@@ -291,6 +307,25 @@ function guardPose(){
   const wrist=new V(side*(.35-.13*raise)-.3*reach,-.21+.49*raise+.14*reach,-.48-.22*reach)
   pose(wrist,wrist.clone().add(new V(-side*.015,.065,-.04)),.35)
  })
+}
+let pushing=0,spinReady=0
+function guardMotion(input){
+ pushing=0
+ const d=myDuel()
+ if(!d||carried||!ground||!room.world.balls[d.ball].owner)return
+ const rival=room.peers.get(d.ids.find(id=>id!==room.id))
+ if(!rival)return
+ const normal=rival.to.clone().sub(p);normal.y=0
+ const gap=normal.length()
+ normal.normalize()
+ const inward=input.dot(normal)
+ const lateral=new V(normal.z,0,-normal.x)
+ input.addScaledVector(lateral,-.08*input.dot(lateral))
+ if(gap<.89&&inward>0){
+  if(inward>.52&&keys.KeyW&&!keys.KeyS)pushing=inward>.82?1:2
+  input.addScaledVector(normal,-inward)
+  coastTime=0
+ }
 }
 function contactSpeed(){
  const d=myDuel()

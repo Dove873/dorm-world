@@ -156,12 +156,12 @@ return class World{
  }
  restart(id){
   const d=this.data.duel
-  this.aiTime=0;this.reach={};this.jumpTime=0
+  this.pressure=0;this.pushId=0;this.aiTime=0;this.reach={};this.jumpTime=0
   if(d.bot){
    const h=hoops[d.hoop],off=id===5
    d.bot.splice(0,8,1,h.x,0,h.z-h.s*(d.ft?(off?4.225:8):(off?6.81:4.7)),(off?h.s:-h.s)>0?Math.PI:0,1.52,off?1:0,0)
   }
-  d.round++;d.attack=id;d.lock=1.05
+  d.round++;d.attack=id;d.lock=1.05;delete d.push
   this.data.balls[d.ball]={owner:id,q:[...hoops[d.ball].home],v:[0,0,0]}
  }
  challenge(id,op,i){
@@ -232,6 +232,30 @@ return class World{
   }else if(gap<1.12&&![9,10].includes(v[6]))this.foul(id)
   else this.emit('抢断落空',id,'steal')
  }
+ checkPressure(dt){
+  const d=this.data.duel,owner=this.data.balls[d.ball].owner
+  const id=d.ids.find(n=>n!==owner),a=this.players.get(id),v=this.players.get(owner)
+  // Only count sustained inward input from a grounded defender in contact.
+  if(this.pushId!==id||d.ft||!v||!a||!a[8]||a[2]>.08||v[2]>.15||
+     v[6]===9||v[6]===4||Math.hypot(a[1]-v[1],a[3]-v[3])>.91)this.pressure=0
+  else if((this.pressure+=dt)>=.4){
+   const gap=Math.hypot(v[1]-a[1],v[3]-a[3])
+   const force=a[8]===1?.76:.22
+   const dx=force*(gap>.01?(v[1]-a[1])/gap:-Math.sin(a[4]))
+   const dz=force*(gap>.01?(v[3]-a[3])/gap:-Math.cos(a[4]))
+   d.fouls[id]++
+   this.beforePush=owner===5?v.slice():null
+   this.restart(owner)
+   d.push={dx,dz,kind:a[8]===1?'推人':'阻挡'}
+   d.lock=1.45
+   if(owner===5){
+    this.botReset=d.bot.slice()
+    d.bot.splice(0,8,...this.beforePush)
+   }
+   this.emit(d.push.kind+'犯规 · 进攻方重新开球',id)
+  }
+  this.pushId=id
+ }
  botStep(dt){
   const d=this.data.duel,a=d.bot,v=this.players.get(d.ids[0]),b=this.data.balls[d.ball],h=hoops[d.hoop]
   if(!v||v[6]===4)return
@@ -242,12 +266,21 @@ return class World{
   if(own){
    x=h.x+1.65*Math.sin(t*2.1);z=h.z-h.s*Math.max(3.45,6.81-1.65*t)
   }else if(defend){
-   const len=Math.hypot(h.x-v[1],h.z-v[3])||1
-   x=v[1]+(h.x-v[1])/len*.98;z=v[3]+(h.z-v[3])/len*.98
+   // Shuffle across the lane or drop towards the rim. Never chase a retreating handler forward.
+   x=v[1]+(h.x-v[1])*.12
+   z=a[3]+h.s*Math.max(0,Math.min((h.z-a[3])*h.s,(v[3]-a[3])*h.s+1.04))
   }else{[x,,z]=b.q}
   const gap=Math.hypot(v[1]-a[1],v[3]-a[3])
-  const step=Math.min(1,dt*(gap<1.25?1.95:3.9)/Math.max(.001,Math.hypot(x-a[1],z-a[3])))
-  if(!d.ft){a[1]+=(x-a[1])*step;a[3]+=(z-a[3])*step}
+  let dx=x-a[1],dz=z-a[3]
+  if(defend&&gap>.001){
+   const nx=(v[1]-a[1])/gap,nz=(v[3]-a[3])/gap
+   const inward=Math.max(0,dx*nx+dz*nz)
+   dx-=inward*nx;dz-=inward*nz
+   if(dz*h.s<0){dz=0;if(dx*nx>0)dx=0}
+  }
+  const speed=defend?(v[6]===9&&gap<1.65?1.75:3.76):gap<1.25?1.95:3.9
+  const step=Math.min(1,dt*speed/Math.max(.001,Math.hypot(dx,dz)))
+  if(!d.ft){a[1]+=dx*step;a[3]+=dz*step}
   a[4]=Math.atan2(a[1]-(own?h.x:v[1]),a[3]-(own?h.z:v[3]))
   const shooting=own&&t>(d.ft?.7:1.5)
   a[6]=own?(shooting?5:1):0;a[7]=shooting?.68:(t*1.75%1)*.5+.5
@@ -255,9 +288,9 @@ return class World{
   a[2]=.82*Math.sin(Math.PI*this.jumpTime/.64)
   if(d.ft&&!own)return
   if(defend&&gap<1.46){
-   if(v[6]===5&&v[7]>.46&&!this.jumpTime){
+   if(gap>.88&&v[6]===5&&v[7]>.46&&!this.jumpTime){
     this.jumpTime=.64;this.defend(5,true)
-   }else if(v[6]===1&&Math.random()<dt*.47)this.defend(5,false)
+   }else if(v[6]===1&&(gap>1.13||v[7]*2%1<.22)&&Math.random()<dt*.38)this.defend(5,false)
   }
   if(!b.owner&&b.q[1]<1.65&&Math.hypot(x-a[1],z-a[3])<1.1){
    this.action(5,['take',d.ball]);if(b.owner===5)this.aiTime=0
@@ -476,12 +509,23 @@ return class World{
  }
  tick(dt){
   const {invite,duel}=this.data
-  if(duel&&!duel.winner&&!duel.lock){
+  const locked=duel?.lock>0
+  if(duel&&!duel.winner&&!locked){
    for(const id of duel.ids)this.reach[id]=Math.max(0,(this.reach[id]||0)-dt)
-   if(duel.bot)this.botStep(dt)
+   this.checkPressure(dt)
+   if(duel.bot&&!duel.lock)this.botStep(dt)
   }
   if(invite&&(invite.left-=dt)<=0){this.data.invite=null;this.emit('邀请已过期')}
-  if(duel?.lock>0&&(duel.lock=Math.max(0,duel.lock-dt))===0)this.emit()
+  if(locked&&duel.push&&duel.attack===5){
+   const t=Math.min(1,(1.45-duel.lock+dt)/.32),u=Math.min(1,Math.max(0,(1.05-duel.lock+dt)/.95))
+   const blend=u*u*(3-2*u)
+   for(const i of [1,3]){
+    const start=this.beforePush[i]+(i===1?duel.push.dx:duel.push.dz)*t*(2-t)
+    duel.bot[i]=start+(this.botReset[i]-start)*blend
+   }
+   if(u===1)duel.bot.splice(0,8,...this.botReset)
+  }
+  if(locked&&(duel.lock=Math.max(0,duel.lock-dt))===0)this.emit()
   const {cars,courts,balls}=this.data
   for(const c of cars)if(c.phase!=='idle')this.lift(c,dt)
   const steps=Math.ceil(dt*240)
@@ -2538,9 +2582,11 @@ const trickLegs=[-1,1].map(side=>({
  shin:mesh(legsView,0,0,0,.126,1,.129,0x344979,true),
  shoe:mesh(legsView,0,0,0,.164,.115,.295,0xe2f1ff,true)
 }))
-function startTrick(spin){
+function startTrick(spin,dir=keys.KeyA?1:keys.KeyD?-1:dribbleSide){
  if(!carried||!ground||trick||dunk||chargeStart!==null||!onCourt())return
- trick={spin,from:dribbleSide,dir:keys.KeyA?1:keys.KeyD?-1:-dribbleSide,time:0,u:0}
+ if(spin&&performance.now()<spinReady)return
+ if(spin)spinReady=performance.now()+960
+ trick={spin,from:spin?dir:dribbleSide,dir,time:0,u:0,heading:yaw,beat:spin&&contactSpeed()<.91}
 }
 function stopTrick(){
  if(trick){
@@ -3168,7 +3214,9 @@ function sendPose(){
  const action=!running?4:dunk?(dunk.hand?(dunk.hand===1?8:7):2):trick?(trick.spin?9:10):carried?chargeStart!==null?5:1:tennis.bat?3:follow?6:0
  const phase=dunk?Math.min(1,dunk.time/dunk.duration):trick?(trick.u*.998+(trick.from>0?1:0))/2:
   action===1?(Math.min(.998,dribble)+(dribbleSide>0?1:0))/2:power()
- const str=JSON.stringify([level,p.x,p.y,p.z,heading%(Math.PI*2),playerHeight,action,phase].map(n=>Math.round(n*1000)/1000))
+ const pose=[level,p.x,p.y,p.z,heading%(Math.PI*2),playerHeight,action,phase].map(n=>Math.round(n*1000)/1000)
+ if(running&&pushing&&myDuel()&&!carried)pose.push(pushing)
+ const str=JSON.stringify(pose)
  if(room.local)return room.local.pose(1,JSON.parse(str))
  if(str!==room.last){room.ws.send(str);room.last=str}
 }
@@ -3471,10 +3519,17 @@ function opponent(){
  }
  return target
 }
+function trySwipe(){
+ const d=myDuel()
+ if(!d||d.ft||carried||duelBusy())return false
+ if(room.world.balls[d.ball].owner&&performance.now()>swipeAt+860){
+  swipeAt=performance.now();command('swipe',0)
+ }
+ return true
+}
 function duelKey(code){
  const inv=room.world.invite
  if(myDuel()&&!duelBusy()&&!myDuel().ft&&!carried){
-  if(code==='KeyJ'){if(performance.now()>swipeAt+860){swipeAt=performance.now();command('swipe',0)}return true}
   if(code==='Space'&&ground)command('block',0)
  }
  if(code==='KeyN'&&myDuel()){command('quit',0);return true}
@@ -3492,7 +3547,8 @@ function duelKey(code){
 function beginRound(d){
  const h=hoops[d.hoop],attack=d.attack===room.id
  const face=(attack?h.s:-h.s)>0?Math.PI:0
- roundMove={start:performance.now(),from:p.clone(),to:new V(h.x,0,h.z-h.s*(d.ft?(attack?4.225:8):attack?6.81:4.7)),
+ pushing=0;swipeAt=-1000;spinReady=0
+ roundMove={push:d.push,start:performance.now(),from:p.clone(),to:new V(h.x,0,h.z-h.s*(d.ft?(attack?4.225:8):attack?6.81:4.7)),
   yaw,pitch,turn:Math.atan2(Math.sin(face-yaw),Math.cos(face-yaw)),attack}
  stopTrick();dunk=null;follow=0;chargeStart=null;room.releasing=false
  momentum.set(0,0,0);takeoff.set(0,0,0);keys={};vy=0;ground=true
@@ -3500,8 +3556,16 @@ function beginRound(d){
 function moveRound(){
  const m=roundMove
  if(!m)return
- const t=smoothRange(performance.now()-m.start,100,1000)
+ const elapsed=performance.now()-m.start
+ const t=smoothRange(elapsed-(m.push?400:0),100,1000)
  p.lerpVectors(m.from,m.to,t)
+ if(m.push&&m.attack){
+  const u=Math.min(1,elapsed/320),amount=u*(2-u)*(1-t)
+  // Keep the recoil inside the court so an edge foul cannot end the match.
+  const h=hoops[myDuel().court],center=h.z+12.425
+  p.x=T.MathUtils.clamp(p.x+m.push.dx*amount,h.x-7.98,h.x+7.98)
+  p.z=T.MathUtils.clamp(p.z+m.push.dz*amount,center-14.98,center+14.98)
+ }
  p.x+=(m.attack?1:-1)*.65*Math.sin(Math.PI*t)
  yaw=m.yaw+m.turn*t;pitch=m.pitch+((m.attack?(myDuel()?.ft?.3:.17):-.08)-m.pitch)*t
  if(t===1)roundMove=null
@@ -3518,8 +3582,8 @@ function duelHud(){
    $('action').textContent='打手犯规 · 第 '+(3-d.ft)+' / 2 罚 · '+(d.attack===room.id?(carried?'左键蓄力，绿区松开':'罚球中'):playerLabel(d.attack)+' 罚球')+' · N 结束'
    return
   }
-  const role=duelBusy()?(d.attack===room.id?'你发球 · 弧顶就位':'你防守 · 弧内就位'):
-   carried?(contactSpeed()<1?'贴防减速 · X 护球 / F 转身':'进攻 · 对准比赛篮筐投篮'):room.world.balls[d.ball].owner?(performance.now()-swipeAt<860?'收手中 · 保持防守距离':'J 抢断 · 空格封盖 · 小心打手'):'E 抢篮板'
+  const role=duelBusy()&&d.push?d.push.kind+'犯规 · 进攻方重新开球':duelBusy()?(d.attack===room.id?'你发球 · 弧顶就位':'你防守 · 弧内就位'):
+   carried?(contactSpeed()<1?'贴防 · A 左转身 / D 右转身 · X 护球':'进攻 · 对准比赛篮筐投篮'):room.world.balls[d.ball].owner?(performance.now()-swipeAt<860?'收手中 · 保持防守距离':pushing?'停止前顶！小心推人犯规':'左键抢断 · 空格封盖 · 横移跟防'):'E 抢篮板'
   $('action').textContent=role+' · 犯规 '+d.ids.map(id=>d.fouls[id]).join(' : ')+' · N 结束'
  }else if(inv?.ids.includes(room.id)){
   $('action').textContent=inv.ids[0]===room.id?'等待对方接受单挑…':playerLabel(inv.ids[0])+' 邀你单挑 · Y 接受 / N 拒绝'
@@ -3541,6 +3605,25 @@ function guardPose(){
   const wrist=new V(side*(.35-.13*raise)-.3*reach,-.21+.49*raise+.14*reach,-.48-.22*reach)
   pose(wrist,wrist.clone().add(new V(-side*.015,.065,-.04)),.35)
  })
+}
+let pushing=0,spinReady=0
+function guardMotion(input){
+ pushing=0
+ const d=myDuel()
+ if(!d||carried||!ground||!room.world.balls[d.ball].owner)return
+ const rival=room.peers.get(d.ids.find(id=>id!==room.id))
+ if(!rival)return
+ const normal=rival.to.clone().sub(p);normal.y=0
+ const gap=normal.length()
+ normal.normalize()
+ const inward=input.dot(normal)
+ const lateral=new V(normal.z,0,-normal.x)
+ input.addScaledVector(lateral,-.08*input.dot(lateral))
+ if(gap<.89&&inward>0){
+  if(inward>.52&&keys.KeyW&&!keys.KeyS)pushing=inward>.82?1:2
+  input.addScaledVector(normal,-inward)
+  coastTime=0
+ }
 }
 function contactSpeed(){
  const d=myDuel()
@@ -3584,6 +3667,9 @@ if(onCourt()&&e.code==='KeyH'&&explore&&!myDuel()){
 if((room.joined||room.local)&&onCourt()&&duelKey(e.code))return
 if(myDuel()?.ft&&['Space','KeyQ','KeyX','KeyF','KeyR'].includes(e.code))return
 if((room.joined||room.local)&&duelBusy())return
+if(myDuel()&&!myDuel().ft&&carried&&(e.code==='KeyA'||e.code==='KeyD')&&!keys.KeyS){
+ startTrick(true,e.code==='KeyA'?1:-1)
+}
 if(e.code==='KeyF'||e.code==='KeyX'){startTrick(e.code==='KeyF');return}
 if(trick&&e.code==='Space')stopTrick()
 if(e.code==='KeyQ'&&!trick&&carried&&ground&&chargeStart===null){dribbleSide*=-1;dribble=0;return}
@@ -3622,6 +3708,7 @@ if(Math.abs(q.x)>2||q.z< -2.9||q.z>2.85||q.y>3.1||b.intersectsBox(body(p))||wall
 b.level=level;b.obj=mesh(S,...q.toArray(),.298,.298,.298,colors[slot]);walls.push(b);blocks.push(b)}
 onmousedown=e=>{
  if(!running||dunk||(room.joined||room.local)&&duelBusy())return
+ if(e.button===0&&trySwipe())return
  if(trick&&e.button===0)stopTrick()
  if(onTennis()&&tennis.bat){if(e.button===0)swingBat();return}
  if(carried){
@@ -3668,10 +3755,20 @@ let key=k=>+!!keys[k];yaw+=(key('ArrowLeft')-key('ArrowRight'))*dt*2;pitch=T.Mat
 const car=inside()
 if(car&&(car.phase==='ride'||car.phase==='closing')){momentum.set(0,0,0);return}
 const desiredVelocity=new V(key('KeyD')-key('KeyA'),0,key('KeyS')-key('KeyW')).normalize().applyAxisAngle(new V(0,1,0),yaw)
+guardMotion(desiredVelocity)
 desiredVelocity.multiplyScalar(contactSpeed()*pref.pace*(playerHeight<1.51?1.15:keys.CapsLock?sprintSpeed:walkSpeed))
+if(trick?.spin&&ground){
+ // Plant across the defender, then accelerate past the outside shoulder.
+ const {dir,heading,u,beat}=trick
+ const side=Math.sin(Math.PI*Math.min(1,u/.73))
+ const drive=smoothRange(u,.16,.65)
+ desiredVelocity.set(-dir*side*(beat?4.9:3.65),0,-drive*(beat?5.5:key('KeyW')?walkSpeed:1.1))
+ desiredVelocity.applyAxisAngle(new V(0,1,0),heading)
+ coastTime=0
+}
 // Retain sprint velocity through takeoff. Braking is linear and independent of frame rate.
 const speed=momentum.length(),target=desiredVelocity.length()
-if(keys.CapsLock&&target&&!duck)coastTime=.33
+if(keys.CapsLock&&target&&!duck&&!trick?.spin&&!pushing)coastTime=.33
 else coastTime=Math.max(0,coastTime-dt)
 const coasting=coastTime>0&&!duck
 if(ground||!onCourt()){
