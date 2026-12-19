@@ -94,7 +94,7 @@ main{max-height:100vh;overflow:auto;padding:20px 12px 22px 0}
 <div><span>制作者</span> Dove</div>
 <div><span>取景地点</span> T3宿舍楼周边</div>
 </div></main></div>
-<script src="three.min.js"></script><script src="ballistics.js"></script><script>
+<script src="three.min.js"></script><script src="world.js"></script><script src="ballistics.js"></script><script>
 const $=id=>document.getElementById(id),T=THREE,V=T.Vector3,S=new T.Scene,C=new T.PerspectiveCamera(72,1,.025,210),R=new T.WebGLRenderer({antialias:true});
 document.body.prepend(R.domElement);R.setPixelRatio(Math.min(devicePixelRatio,1.6));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;
 onresize=()=>{C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)};onresize();
@@ -1885,21 +1885,21 @@ function putBack(b){
  if(carried===b){carried=null;chargeStart=null}
 }
 function ballAim(){
- if(!onCourt()||dunk||carried||warp||pin!==null||room.joined&&room.releasing)return
+ if(!onCourt()||dunk||carried||warp||pin!==null||(room.joined||room.local)&&room.releasing)return
  let closest=2.25
  for(let b of balls){
   let d=p.distanceTo(b.m.position)
   if(d>=closest||b.v.length()>2.2)continue
-  if(room.joined){
+  if((room.joined||room.local)){
    const index=balls.indexOf(b),d=room.world.duel
    if(d&&d.ids.includes(room.id)!==(index===d.ball))continue
    const state=room.world.balls[index]
-   if(state.owner)continue
+   if(state.owner||d?.ball===index&&(d.ft||d.winner))continue
    if(Math.hypot(...state.v)>=2.3&&(state.shooter===room.id||state.q[1]>=p.y+2.1||
     Math.hypot(state.q[0]-p.x,state.q[1]-p.y-1,state.q[2]-p.z)>=1.55))continue
   }
   closest=d
-  focus={label:'拾起篮球',act(){if(room.joined)return command('take',balls.indexOf(b));carried=b;b.live=false;drag=false;chargeStart=null}}
+  focus={label:'拾起篮球',act(){if((room.joined||room.local))return command('take',balls.indexOf(b));carried=b;b.live=false;drag=false;chargeStart=null}}
  }
 }
 function power(){return chargeStart===null?0:Math.min(1,(performance.now()-chargeStart)/1450)}
@@ -2001,7 +2001,7 @@ const momentum=new V(),takeoff=new V()
 let coastTime=0
 const ease=t=>t*t*(3-2*t)
 function playableHoops(){
- const d=room.joined&&room.world.duel
+ const d=(room.joined||room.local)&&room.world.duel
  return d&&d.ids.includes(room.id)?[hoops[d.hoop]]:hoops
 }
 function nearRim(){
@@ -2052,7 +2052,7 @@ function moveDunk(dt){
  }
  if(u===1&&carried){
   const b=carried
-  if(room.joined){room.releasing=true;command('dunk',balls.indexOf(b),hoops.indexOf(h))}
+  if((room.joined||room.local)){room.releasing=true;command('dunk',balls.indexOf(b),hoops.indexOf(h))}
   else {
    b.launch=d.from;b.m.position.set(h.x,rimY+.18,h.z)
    b.v.set(0,-4.8,0);b.live=true;b.slam=true
@@ -2187,7 +2187,7 @@ function basketPose(dt){
 function shoot(){
  if(!carried||chargeStart===null)return
  const b=carried,{start,velocity}=launchPlan()
- if(room.joined){room.releasing=true;command('shot',balls.indexOf(b),...start.toArray(),...velocity.toArray())}
+ if((room.joined||room.local)){room.releasing=true;command('shot',balls.indexOf(b),...start.toArray(),...velocity.toArray())}
  else {b.v.copy(velocity);b.m.position.copy(start);b.live=true;b.launch=p.clone();b.slam=false}
  carried=null;chargeStart=null;follow=.33
 }
@@ -2388,12 +2388,14 @@ function inReach(){
 }
 
 function sports(dt){
+ if(room.local)practiceTick(dt)
  if(carried&&!onCourt())putBack(carried)
  basketPose(dt)
+ if(onCourt())guardPose()
  $('courtUI').hidden=!onCourt()
  playTennis(dt)
  if(onCourt()){
-  $('total').textContent='篮球　'+points+' 分'
+  $('total').textContent='篮球　'+points+' 分'+(explore?' · H 挑战人机':'')
   $('action').textContent=dunk?(freeHang()?'鼠标环视 · 松开左键落地':(dunk.hand?'单手':'双手')+'飞扣 · 按住左键挂筐'):'走近篮球按 E 拾取'
   $('meter').hidden=!carried||!!dunk
   if(carried&&!dunk){
@@ -2406,7 +2408,7 @@ function sports(dt){
    $('power').style.width=power()*100+'%'
   }
  }
- if(room.joined)return sharedBasket(dt)
+ if((room.joined||room.local))return sharedBasket(dt)
  for(let b of balls){
   b.shadow.visible=b.m.visible=level===1&&carried!==b
   if(!b.m.visible)continue
@@ -2607,9 +2609,10 @@ function setFloor(n,car=null){
  if(running&&!jumpingOut&&!onStairs(p))say('已到 '+n+' 楼')
 }
 const start232={point:new V(.018,0,-7.333),yaw:Math.PI,pitch:-.077};
-function reset(){if(carried)putBack(carried);dunk=null;follow=0;leaveTennis();jumpingOut=false;playerHeight=1.52;setFloor(2);p.copy(start232.point);yaw=start232.yaw;pitch=start232.pitch;vy=0;ground=true;for(let b of [...blocks])if(body(p).intersectsBox(b)){S.remove(b.obj);walls.splice(walls.indexOf(b),1);blocks.splice(blocks.indexOf(b),1)}}beginHunt()
+function reset(){if(room.local)endPractice();if(carried)putBack(carried);dunk=null;follow=0;leaveTennis();jumpingOut=false;playerHeight=1.52;setFloor(2);p.copy(start232.point);yaw=start232.yaw;pitch=start232.pitch;vy=0;ground=true;for(let b of [...blocks])if(body(p).intersectsBox(b)){S.remove(b.obj);walls.splice(walls.indexOf(b),1);blocks.splice(blocks.indexOf(b),1)}}beginHunt()
 const instructions='自由探索宿舍与球场，或挑战 232 密钥。'
 function front(){
+ if(room.local)endPractice()
  $('multi').hidden=false;$('roomHud').hidden=true
  started=false;explore=false;match.lost=false;reset()
  $('intro').textContent=instructions
@@ -2655,8 +2658,14 @@ if(e.code==='CapsLock'){e.preventDefault();return}
 if(e.code=='Escape'){document.exitPointerLock();pause()}
 let car=inside()
 if(car&&/^[1-9]$/.test(e.key)){choose(car,+e.key);return}
-if(room.joined&&onCourt()&&duelKey(e.code))return
-if(room.joined&&duelBusy())return
+if(onCourt()&&e.code==='KeyH'&&explore&&!myDuel()){
+ if(room.joined)command('bot',0)
+ else startPractice()
+ return
+}
+if((room.joined||room.local)&&onCourt()&&duelKey(e.code))return
+if(myDuel()?.ft&&['Space','KeyQ','KeyX','KeyF','KeyR'].includes(e.code))return
+if((room.joined||room.local)&&duelBusy())return
 if(e.code==='KeyF'||e.code==='KeyX'){startTrick(e.code==='KeyF');return}
 if(trick&&e.code==='Space')stopTrick()
 if(e.code==='KeyQ'&&!trick&&carried&&ground&&chargeStart===null){dribbleSide*=-1;dribble=0;return}
@@ -2664,7 +2673,7 @@ if(e.code==='KeyQ'&&!trick&&carried&&ground&&chargeStart===null){dribbleSide*=-1
 if(e.code==='KeyE'&&onCourt()){focus=null;ballAim();focus?.act();return}
 if(e.code=='KeyR'){if(match.won){stopTrick();reset()}else say('挑战中按 Esc 可重新开局')};if(e.code=='KeyL')lights();if(e.code=='KeyE'&&focus&&!focus.done)focus.act();if(e.code=='Space'&&playerHeight>1.5&&ground&&!inside()&&!onStairs(p)){takeoff.copy(momentum);jumpingOut=balconyJump();vy=jumpingOut?6.18:4.65;ground=false}if('1234'.includes(e.key))hot(+e.key-1)}
 onkeyup=e=>{keys[e.code]=false;if(e.code==='Tab')$('log').hidden=true};
-onmousemove=e=>{if(running&&!warp&&pin===null&&!(room.joined&&duelBusy())&&(document.pointerLockElement||drag||freeHang())){yaw-=e.movementX*.0026;pitch-=e.movementY*.0026;if(drag)drag.moved=true}}
+onmousemove=e=>{if(running&&!warp&&pin===null&&!((room.joined||room.local)&&duelBusy())&&(document.pointerLockElement||drag||freeHang())){yaw-=e.movementX*.0026;pitch-=e.movementY*.0026;if(drag)drag.moved=true}}
 onwheel=e=>{if(running)hot(slot+Math.sign(e.deltaY))}
 oncontextmenu=e=>e.preventDefault();
 const ray=new T.Raycaster(),ghost=new T.LineSegments(new T.EdgesGeometry(geo),new T.LineBasicMaterial({color:0xffdd77}));S.add(ghost);ghost.scale.setScalar(.304);
@@ -2694,7 +2703,7 @@ let b=new T.Box3().setFromCenterAndSize(q,new V(.299,.299,.299));
 if(Math.abs(q.x)>2||q.z< -2.9||q.z>2.85||q.y>3.1||b.intersectsBox(body(p))||walls.some(w=>w.intersectsBox(b))||targets.some(t=>!t.done&&b.distanceToPoint(t.pos)<.16))return say('这里放不下，试试对准地板或方块边缘');
 b.level=level;b.obj=mesh(S,...q.toArray(),.298,.298,.298,colors[slot]);walls.push(b);blocks.push(b)}
 onmousedown=e=>{
- if(!running||dunk||room.joined&&duelBusy())return
+ if(!running||dunk||(room.joined||room.local)&&duelBusy())return
  if(trick&&e.button===0)stopTrick()
  if(onTennis()&&tennis.bat){if(e.button===0)swingBat();return}
  if(carried){
@@ -2718,7 +2727,10 @@ function balconyJump(){
 }
 const sprintSpeed=4.45*1.15,walkSpeed=sprintSpeed*.8;
 function step(dt){if(warp||pin!==null)return;
- if(room.joined&&duelBusy())return moveRound()
+ if((room.joined||room.local)&&duelBusy())return moveRound()
+ if(myDuel()?.ft){
+  yaw+=((+!!keys.ArrowLeft)-(+!!keys.ArrowRight))*dt*2;pitch=T.MathUtils.clamp(pitch,-1.53,1.53);return
+ }
  if(dunk)return moveDunk(dt)
  if(jumpingOut){
   vy-=12*dt;p.y+=vy*dt
@@ -2738,7 +2750,7 @@ let key=k=>+!!keys[k];yaw+=(key('ArrowLeft')-key('ArrowRight'))*dt*2;pitch=T.Mat
 const car=inside()
 if(car&&(car.phase==='ride'||car.phase==='closing')){momentum.set(0,0,0);return}
 const desiredVelocity=new V(key('KeyD')-key('KeyA'),0,key('KeyS')-key('KeyW')).normalize().applyAxisAngle(new V(0,1,0),yaw)
-desiredVelocity.multiplyScalar(pref.pace*(playerHeight<1.51?1.15:keys.CapsLock?sprintSpeed:walkSpeed))
+desiredVelocity.multiplyScalar(contactSpeed()*pref.pace*(playerHeight<1.51?1.15:keys.CapsLock?sprintSpeed:walkSpeed))
 // Retain sprint velocity through takeoff. Braking is linear and independent of frame rate.
 const speed=momentum.length(),target=desiredVelocity.length()
 if(keys.CapsLock&&target&&!duck)coastTime=.33

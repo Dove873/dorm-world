@@ -8,6 +8,11 @@ for(const item of kit.slice()){
  kit.push({m,bat:item.bat,far:true})
 }
 function command(...a){
+ if(room.local){
+  sendPose();room.local.action(1,a)
+  if(!room.local.data.duel)endPractice()
+  return
+ }
  if(!room.joined||room.ws?.readyState!==1)return
  sendPose()
  room.ws.send(JSON.stringify(a))
@@ -51,15 +56,20 @@ function syncCars(){
 function receiveWorld({data,note,id,action}){
  const prev=room.world?.duel
  room.world=data
- if(!room.joined)return
+ if(!room.joined&&!room.local)return
+ const bot=data.duel?.bot
+ if(bot){
+  if(!room.peers.has(5))addMate({id:5,name:'阿橙',state:bot})
+  else setMate(5,bot)
+ }else if(room.peers.has(5))removeMate(5)
  const duel=myDuel()
  if(!duel)roundMove=null
  else if(!prev||prev.round!==duel.round)beginRound(duel)
- if(night!==data.night)applyLights(data.night)
+ if(!room.local&&night!==data.night)applyLights(data.night)
  const mate=room.peers.get(id)
  if(mate&&action){mate.motion=action;mate.until=performance.now()+360}
  if(note)say((id?playerLabel(id)+' · ':'')+note)
- syncDoors();syncCars()
+ if(!room.local){syncDoors();syncCars()}
  points=data.scores[room.id]||0
  const index=data.balls.findIndex(b=>b.owner===room.id)
  if(index<0||action==='retry'&&id===room.id)room.releasing=false
@@ -160,6 +170,11 @@ function animateMate(m,t,moving){
   arm.rotation.z=0
   arm.rotation.x=moving?Math.sin(t*12)*.56*[1,-1,-1,1][i]:0
   const side=i<2?-1:1
+  const d=room.world.duel
+  if(i%2&&d?.ids.includes(m.id)&&state[2]>.1&&!state[6]){
+   arm.rotation.x=2.74;arm.rotation.z=-side*.18;return
+  }
+  if(i===3&&k&&m.motion==='steal'){arm.rotation.x=1.65;return}
   if(state[6]===9||state[6]===10){
    const t=state[7]*2%1,from=state[7]>=.5?1:-1
    if(i%2){
@@ -192,7 +207,7 @@ function myDuel(){
  const d=room.world?.duel
  return d?.ids.includes(room.id)?d:null
 }
-function duelBusy(){return !!roundMove||myDuel()?.lock>0}
+function duelBusy(){return !!roundMove||myDuel()?.lock>0||!!myDuel()?.winner}
 function opponent(){
  let target=0,best=Infinity
  for(const [id,m] of room.peers){
@@ -208,6 +223,10 @@ function opponent(){
 }
 function duelKey(code){
  const inv=room.world.invite
+ if(myDuel()&&!duelBusy()&&!myDuel().ft&&!carried){
+  if(code==='KeyJ'){if(performance.now()>swipeAt+860){swipeAt=performance.now();command('swipe',0)}return true}
+  if(code==='Space'&&ground)command('block',0)
+ }
  if(code==='KeyN'&&myDuel()){command('quit',0);return true}
  if(inv?.ids[1]===room.id&&['KeyY','KeyN'].includes(code)){
   command(code==='KeyY'?'accept':'decline',inv.ids[0]);return true
@@ -223,7 +242,7 @@ function duelKey(code){
 function beginRound(d){
  const h=hoops[d.hoop],attack=d.attack===room.id
  const face=(attack?h.s:-h.s)>0?Math.PI:0
- roundMove={start:performance.now(),from:p.clone(),to:new V(h.x,0,h.z-h.s*(attack?6.81:4.7)),
+ roundMove={start:performance.now(),from:p.clone(),to:new V(h.x,0,h.z-h.s*(d.ft?(attack?4.225:8):attack?6.81:4.7)),
   yaw,pitch,turn:Math.atan2(Math.sin(face-yaw),Math.cos(face-yaw)),attack}
  stopTrick();dunk=null;follow=0;chargeStart=null;room.releasing=false
  momentum.set(0,0,0);takeoff.set(0,0,0);keys={};vy=0;ground=true
@@ -234,19 +253,68 @@ function moveRound(){
  const t=smoothRange(performance.now()-m.start,100,1000)
  p.lerpVectors(m.from,m.to,t)
  p.x+=(m.attack?1:-1)*.65*Math.sin(Math.PI*t)
- yaw=m.yaw+m.turn*t;pitch=m.pitch+((m.attack?.17:-.08)-m.pitch)*t
+ yaw=m.yaw+m.turn*t;pitch=m.pitch+((m.attack?(myDuel()?.ft?.3:.17):-.08)-m.pitch)*t
  if(t===1)roundMove=null
 }
 function duelHud(){
  const d=myDuel(),inv=room.world.invite
  if(d){
   $('total').textContent='半场单挑　'+d.ids.map(id=>playerLabel(id)+' '+d.score[id]).join(' : ')
+  $('total').textContent+='　先到 '+d.limit+' 分'
+  if(d.winner){
+   $('action').textContent=playerLabel(d.winner)+' 获胜 · N 退出';return
+  }
+  if(d.ft){
+   $('action').textContent='打手犯规 · 第 '+(3-d.ft)+' / 2 罚 · '+(d.attack===room.id?(carried?'左键蓄力，绿区松开':'罚球中'):playerLabel(d.attack)+' 罚球')+' · N 结束'
+   return
+  }
   const role=duelBusy()?(d.attack===room.id?'你发球 · 弧顶就位':'你防守 · 弧内就位'):
-   carried?'进攻 · 对准比赛篮筐投篮':room.world.balls[d.ball].owner?'空格跳起封盖 · E 接球':'E 抢篮板'
-  $('action').textContent=role+'　·　N 结束对战'
+   carried?(contactSpeed()<1?'贴防减速 · X 护球 / F 转身':'进攻 · 对准比赛篮筐投篮'):room.world.balls[d.ball].owner?(performance.now()-swipeAt<860?'收手中 · 保持防守距离':'J 抢断 · 空格封盖 · 小心打手'):'E 抢篮板'
+  $('action').textContent=role+' · 犯规 '+d.ids.map(id=>d.fouls[id]).join(' : ')+' · N 结束'
  }else if(inv?.ids.includes(room.id)){
   $('action').textContent=inv.ids[0]===room.id?'等待对方接受单挑…':playerLabel(inv.ids[0])+' 邀你单挑 · Y 接受 / N 拒绝'
  }else if(!room.world.duel&&!inv&&opponent()){
   $('action').textContent='G 邀请 '+playerLabel(opponent())+' 单挑'
- }
+ }else if(!room.world.duel&&!inv)$('total').textContent+=' · H 人机单挑'
+}
+
+let swipeAt=-1000
+function guardPose(){
+ const d=myDuel()
+ if(!d||d.ft||d.winner||carried||dunk||follow||duelBusy())return
+ const t=performance.now()-swipeAt
+ const swipe=t<350?Math.sin(Math.PI*t/350):0
+ const raise=Math.min(1,p.y*1.8)
+ hand.visible=false;arms.visible=true
+ wrists.forEach((pose,i)=>{
+  const side=i*2-1,reach=i?swipe:0
+  const wrist=new V(side*(.35-.13*raise)-.3*reach,-.21+.49*raise+.14*reach,-.48-.22*reach)
+  pose(wrist,wrist.clone().add(new V(-side*.015,.065,-.04)),.35)
+ })
+}
+function contactSpeed(){
+ const d=myDuel()
+ if(!d||d.ft||d.winner)return 1
+ const rival=room.peers.get(d.ids.find(id=>id!==room.id))
+ if(!rival)return 1
+ const gap=Math.hypot(p.x-rival.to.x,p.z-rival.to.z)
+ return .46+.54*smoothRange(gap,.65,1.55)
+}
+function startPractice(){
+ const Match=courtWorld({hoops:hoops.map(h=>({...h,home:[...h.home]})),advance,simulateBasket})
+ room.id=1
+ room.local=new Match((note,id,action)=>{if(note)say((id?playerLabel(id)+' · ':'')+note)})
+ room.local.join(1);room.local.data.scores[1]=points
+ command('bot',0)
+ if(room.local)practiceTick(0)
+}
+function practiceTick(dt){
+ sendPose()
+ room.local.tick(dt)
+ if(!room.local.data.duel)return endPractice()
+ receiveWorld({data:structuredClone(room.local.data)})
+}
+function endPractice(){
+ removeMate(5);roundMove=null;room.local=null;room.world=null;room.id=0
+ room.releasing=false;dunk=null;stopTrick();balls.forEach(putBack)
 }

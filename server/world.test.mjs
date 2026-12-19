@@ -70,3 +70,38 @@ game.leave(1)
 assert(!game.data.duel)
 assert.equal(game.data.balls[0].owner,0)
 console.log('Duel OK')
+
+const match=new World(()=>{})
+const place=(id,z,action=0,phase=0,y=0)=>match.pose(id,[1,20.5,y,z,id===1?0:Math.PI,1.52,action,phase])
+for(const id of [1,2]){match.join(id);place(id,-17-id)}
+match.action(1,['invite',2]);match.action(2,['accept',1])
+const d=match.data.duel
+match.tick(1.2)
+place(1,-17,1,.04);place(2,-18)
+match.action(2,['swipe',0])
+assert.equal(match.data.balls[d.ball].owner,2)
+match.tick(1)
+place(2,-18,1,.25)
+match.action(1,['swipe',0])
+assert.equal(d.ft,2)
+assert.equal(d.attack,2)
+function freeThrow(make){
+ match.tick(1.1)
+ const z=-19.2, id=d.attack
+ place(id,z)
+ match.action(3-id,['take',d.ball])
+ assert.equal(match.data.balls[d.ball].owner,id)
+ match.action(id,['shot',d.ball,20.5,1.7,z,0,make?5.955:1,make?-4.225:0])
+ for(let i=0;i<30;i++)match.tick(.05)
+}
+freeThrow(false);assert.equal(d.ft,1)
+freeThrow(true);assert.equal(d.score[2],1);assert.equal(d.attack,1)
+match.tick(1.1)
+place(1,-17,5,.5);place(2,-17.7)
+match.action(2,['block',0])
+assert.equal(d.ft,2);assert.equal(d.fouls[2],1)
+d.score[1]=10
+freeThrow(true);assert(!d.winner)
+freeThrow(false);assert.equal(d.winner,1)
+assert.equal(d.score[1],11)
+console.log('Steals, fouls, free throws, win OK')

@@ -5,7 +5,7 @@ function roomPanel(open){
  $('intro').textContent=open?'邀请同学一起探索校园，最多 4 人。篮球、网球、门和电梯实时同步。':instructions
 }
 function roomCount(){
- const text=room.code+'　·　'+(1+room.peers.size)+'/4 人'
+ const text=room.code+'　·　'+(1+room.peers.size-Number(room.peers.has(5)))+'/4 人'
  $('roomHud').textContent='联机　'+text+'　 Esc 邀请'
  $('roomStatus').textContent='房间 '+text
 }
@@ -24,7 +24,7 @@ function leaveRoom(){
   cars.forEach(c=>{c.phase='idle';c.at=Math.round(c.at);c.opening=0})
   room.joined=false;setFloor(level)
  }
- room.ws=null;room.id=0;room.joined=false
+ room.world=null;room.ws=null;room.id=0;room.joined=false
  ws?.close()
  for(const id of room.peers.keys())removeMate(id)
  $('roomHud').hidden=$('invite').hidden=$('roomReady').hidden=true
@@ -37,7 +37,7 @@ function addMate({id,name,state}){
  if(room.peers.has(id))removeMate(id)
  const g=new T.Group(),body=new T.Group(),limbs=[]
  S.add(g);g.add(body)
- const shirt=[0,0x297cba,0xe46e39,0x23a877,0xb071e0][id]
+ const shirt=[0,0x297cba,0xe46e39,0x23a877,0xb071e0,0xff9845][id]
  const box=(x,y,z,w,h,d,color)=>mesh(body,x,y,z,w,h,d,color)
  box(0,.942,0,.385,.55,.24,shirt)
  box(0,1.436,0,.385,.398,.365,skinTone)
@@ -71,17 +71,18 @@ function setMate(id,state){
  if(m.suffix!==suffix){m.tag.write(m.name+suffix);m.suffix=suffix}
 }
 function sendPose(){
- if(!room.joined||room.ws?.readyState!==1||room.ws.bufferedAmount>4096)return
+ if(!room.local&&(!room.joined||room.ws?.readyState!==1||room.ws.bufferedAmount>4096))return
  // Keep the avatar facing the rim while the local camera moves independently.
  const heading=freeHang()?(dunk.h.s===1?Math.PI:0):yaw+spinAngle()
  const action=!running?4:dunk?(dunk.hand?(dunk.hand===1?8:7):2):trick?(trick.spin?9:10):carried?chargeStart!==null?5:1:tennis.bat?3:follow?6:0
  const phase=dunk?Math.min(1,dunk.time/dunk.duration):trick?(trick.u*.998+(trick.from>0?1:0))/2:
   action===1?(Math.min(.998,dribble)+(dribbleSide>0?1:0))/2:power()
  const str=JSON.stringify([level,p.x,p.y,p.z,heading%(Math.PI*2),playerHeight,action,phase].map(n=>Math.round(n*1000)/1000))
+ if(room.local)return room.local.pose(1,JSON.parse(str))
  if(str!==room.last){room.ws.send(str);room.last=str}
 }
 function onlineFrame(dt,t){
- if(!room.joined)return
+ if(!room.joined&&!room.local)return
  if(t>=room.next){room.next=t+.085;sendPose()}
  for(const m of room.peers.values()){
   const {g,body,tag,state,to}=m

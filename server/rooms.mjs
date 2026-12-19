@@ -32,7 +32,7 @@ export class Room {
   this.timer=setTimeout(()=>{
    this.timer=null
    const d=this.world.data
-   const moving=d.balls.some(b=>b.v.some(Boolean))||d.courts.some(t=>t.q)
+   const moving=d.duel?.bot&&!d.duel.winner||d.balls.some(b=>b.v.some(Boolean))||d.courts.some(t=>t.q)
    const phases=d.cars.map(c=>c.phase)
    this.world.tick(Math.min(.2,(Date.now()-start)/1000))
    if(moving||d.cars.some((c,i)=>c.phase!==phases[i]||!['idle','open'].includes(c.phase)))this.publish()
