@@ -67,15 +67,15 @@ function setMate(id,state){
  m.to.set(state[1],state[2],state[3])
  if(!m.state||m.state[0]!==state[0]||m.g.position.distanceTo(m.to)>3)m.g.position.copy(m.to)
  m.state=state; m.sampleTime=performance.now()
- const suffix=['',' · 运球',' · 挂筐',' · 网球',' · 暂停',' · 蓄力',' · 出手',' · 左手飞扣',' · 右手飞扣',' · 转身',' · 胯下'][state[6]]
+ const suffix=['',' · 运球',' · 挂筐',' · 网球',' · 暂停',' · 蓄力',' · 出手',' · 左手飞扣',' · 右手飞扣',' · 转身',' · 胯下',' · 游泳'][state[6]]
  if(m.suffix!==suffix){m.tag.write(m.name+suffix);m.suffix=suffix}
 }
 function sendPose(){
  if(!room.local&&(!room.joined||room.ws?.readyState!==1||room.ws.bufferedAmount>4096))return
  // Keep the avatar facing the rim while the local camera moves independently.
  const heading=freeHang()?(dunk.h.s===1?Math.PI:0):yaw+spinAngle()
- const action=!running?4:dunk?(dunk.hand?(dunk.hand===1?8:7):2):trick?(trick.spin?9:10):carried?chargeStart!==null?5:1:tennis.bat?3:follow?6:0
- const phase=dunk?Math.min(1,dunk.time/dunk.duration):trick?(trick.u*.998+(trick.from>0?1:0))/2:
+ const action=!running?4:swimmer.active?11:dunk?(dunk.hand?(dunk.hand===1?8:7):2):trick?(trick.spin?9:10):carried?chargeStart!==null?5:1:tennis.bat?3:follow?6:0
+ const phase=swimmer.active?swimmer.phase:dunk?Math.min(1,dunk.time/dunk.duration):trick?(trick.u*.998+(trick.from>0?1:0))/2:
   action===1?(Math.min(.998,dribble)+(dribbleSide>0?1:0))/2:power()
  const pose=[level,p.x,p.y,p.z,heading%(Math.PI*2),playerHeight,action,phase].map(n=>Math.round(n*1000)/1000)
  if(running&&pushing&&myDuel()&&!carried)pose.push(pushing)
@@ -94,6 +94,11 @@ function onlineFrame(dt,t){
   g.position.lerp(to,1-Math.exp(-16*dt))
   body.rotation.y=state[4];body.scale.y=state[5]/1.52
   tag.position.y=1.92*body.scale.y;tag.quaternion.copy(C.quaternion)
+  const swimming=state[6]===11
+  body.rotation.order='YXZ'
+  body.rotation.x=swimming?-1.21:0
+  body.position.y=swimming?.92:0
+  if(swimming)tag.position.y=Math.max(1.98,.48-g.position.y)
   animateMate(m,t,moving)
  }
 }

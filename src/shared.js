@@ -170,6 +170,12 @@ function animateMate(m,t,moving){
   arm.rotation.z=0
   arm.rotation.x=moving?Math.sin(t*12)*.56*[1,-1,-1,1][i]:0
   const side=i<2?-1:1
+  if(state[6]===11){
+   const phase=state[7]*Math.PI*2
+   arm.rotation.x=i%2?Math.PI+.36*Math.sin(phase):.29*Math.sin(phase)
+   arm.rotation.z=side*(i%2?-.6+.56*Math.cos(phase):.18+.16*Math.sin(phase))
+   return
+  }
   const d=room.world.duel
   if(i%2&&d?.ids.includes(m.id)&&state[2]>.1&&!state[6]){
    arm.rotation.x=2.74;arm.rotation.z=-side*.18;return
