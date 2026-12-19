@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh"><meta charset="utf-8"><title>寝室世界 2.0 · 熄灯之前</title>
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>寝室世界 2.0 · 熄灯之前</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#172337;color:white;font:16px "Microsoft YaHei",sans-serif;overflow:hidden;user-select:none}canvas,#menu,#hud{position:absolute;inset:0}#menu{background:linear-gradient(90deg,#0b1931eb,#10203bb0 30%,transparent 68%);display:flex;align-items:center;padding-left:7vw}h1{font-size:clamp(44px,6vw,108px);margin:16px 0 0;letter-spacing:.04em;text-shadow:0 5px #27354e;font-weight:1000}h2{font-size:clamp(22px,3vw,54px);margin:0;color:#ffd369;letter-spacing:.24em;text-shadow:0 4px #653937}small{color:#96f2dc;font:bold 14px monospace;letter-spacing:3px}p{line-height:2;margin:4vh 0;color:#edf2ff}button{font:inherit;font-weight:bold;cursor:pointer;border:none;background:#ffcf61;color:#302944;box-shadow:0 5px #ae622a;padding:15px 34px;font-size:19px}button:hover{background:#ffe195;transform:translateY(-2px)}footer{line-height:2.2;color:#cedaee;font-size:14px;margin-top:4vh}
 #hud{pointer-events:none;display:none;text-shadow:0 2px 3px #172337}#aim,#tip,#bar,#msg{position:absolute;left:50%;transform:translateX(-50%)}#aim{top:50%;transform:translate(-50%,-50%);font:26px monospace}#tip{top:59%}#bar{bottom:5%;display:flex;gap:6px}#bar div,#tip:not(:empty),#msg:not(:empty),#score,#help{background:#102036dc;border:2px solid #ffffff40;padding:9px 15px;border-radius:6px}#bar div.active{border-color:#ffdc78;background:#414256}i{display:inline-block;width:15px;height:15px;vertical-align:middle;margin:0 7px;box-shadow:inset 0 -4px #0003}#msg{top:16%;color:#ffecae}#score,#help{position:absolute;top:20px}#score{left:20px;color:#ffdd73}#help{right:20px;font-size:13px}
@@ -75,7 +75,7 @@ main{max-height:100vh;overflow:auto;padding:20px 12px 22px 0}
 #turnShade{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse,#06112400 25%,#0611249e 100%)}
 </style><body>
 <div id="turnShade"></div><div id="hud"><div id="roomHud" hidden></div><div id="courtUI" hidden><b id="total"></b><div id="action"></div><div id="meter"><div id="power"></div><div id="sweet"></div></div></div><div id="book"></div><div id="danger"></div><div id="huntPanel" hidden></div><div id="log" hidden></div><div id="stance" style="position:absolute;left:21px;top:128px;color:#96f2dc;font-weight:bold"></div><div id="level">2 F</div><div id="travel"></div><div id="score"></div><div id="help">按住 CapsLock 加速　 Shift 下蹲　 E 开关门 / 互动　 L 开关灯　 R 回到起点　 Z 飞行　 Esc 暂停</div><svg id="aim" width="17" height="17" viewBox="0 0 18 18" style="filter:drop-shadow(0 1px 1px #101427)"><path d="M9 1v5m0 6v5M1 9h5m6 0h5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="9" r="1.1" fill="currentColor"/></svg><div id="tip"></div><div id="msg"></div><div id="bar"></div></div>
-<div id="menu"><main><button id=guideOpen>1.0 → 2.0　更新说明与玩法 ↗</button><small>✦　DORM LIFE　 /　 232</small><h1>寝室世界 <span>2.0</span></h1><h2>熄灯之前</h2><p id="intro">在 2–9 楼找旋涡门，按 E 穿越，3 秒内无法移动。<br>按住 Tab 查记录，推算 232 的三位密钥。<br>避开死神，在 232 门前按 E 解锁并进门。</p><div id="choices">
+<div id="menu"><main><button id=guideOpen><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20"/></svg>更新说明与玩法 <b>1.0 → 2.0</b></button><small>✦　DORM LIFE　 /　 232</small><h1>寝室世界 <span>2.0</span></h1><h2>熄灯之前</h2><p id="intro">在 2–9 楼找旋涡门，按 E 穿越，3 秒内无法移动。<br>按住 Tab 查记录，推算 232 的三位密钥。<br>避开死神，在 232 门前按 E 解锁并进门。</p><div id="choices">
 <button id="free">探索模式 <span>自由穿越 · 无死神</span></button>
 <button id="play">游戏模式 <span>密钥挑战 · 死神追踪</span></button>
 <button id="again" hidden>重新开局</button>
@@ -108,35 +108,74 @@ main{max-height:100vh;overflow:auto;padding:20px 12px 22px 0}
 <div><span>取景地点</span> T3宿舍楼周边</div>
 </div></main></div>
 <style>
-#guideOpen,#guide button{font-size:14px;padding:9px 13px;border-radius:9px;box-shadow:none;background:#203954;color:#def2ff;border:1px solid #ffffff24}
-#guideOpen{position:absolute;right:3vw;top:4vh;background:#10233bf5;color:#ffdb89;padding:12px 18px}
-#guideOpen:hover,#guide button:hover{border-color:#85e9d6}
-#guide{width:min(650px,94vw);height:min(600px,92dvh);padding:clamp(14px,3vw,28px);background:linear-gradient(145deg,#18324b,#0b162c 68%);color:white;border:1px solid #567587;border-radius:20px;box-shadow:0 18px 88px #0007}
-#guide[open]{display:flex;flex-direction:column;gap:14px}
-#guide::backdrop{background:#050d1dc9;backdrop-filter:blur(5px)}
+#menu:has(#home[hidden]){background:linear-gradient(90deg,#071429fa 0%,#071429cd 30%,#0a163700 73%),linear-gradient(0deg,#060d26a8,transparent 55%),url("twilight.jpg") center/cover}
+#menu main{scrollbar-width:thin;scrollbar-color:#7994ab55 transparent}
+#menu h1{letter-spacing:.01em;text-shadow:0 4px 18px #08132a}
+#menu h2{font-weight:700;text-shadow:none;letter-spacing:.32em}
+#menu #choices button{border-radius:12px;transition:transform .2s,filter .2s}
+#menu #choices button:hover{transform:translateX(4px)}
+#choices #multi{background:#364e8ce6}
+#guideOpen,#guide button{font:600 14px "Microsoft YaHei",sans-serif;padding:10px 15px;border-radius:10px;box-shadow:none;color:#203349;background:none;transition:background .15s}
+#guideOpen{position:absolute;right:3vw;top:4vh;display:flex;align-items:center;gap:12px;background:#0c1b32ed;color:white;border:1px solid #adcfe35e;padding:10px 15px;box-shadow:0 6px 22px #07132a33}
+#guideOpen svg{color:#94efda}
+#guideOpen b{background:#ffda86;color:#18263a;padding:4px 7px;font:700 12px monospace;border-radius:5px}
+#guideOpen:hover{border-color:#85e9d6}
+#guide{width:min(970px,94vw);height:min(575px,92vh);height:min(575px,92dvh);padding:0;background:#f5f8f7;color:#14253c;border:0;border-radius:22px;box-shadow:0 30px 100px #0008;overflow:hidden}
+#guide[open]{display:grid;grid-template-columns:41% 1fr;grid-template-rows:auto minmax(0,1fr) auto}
+#guide::backdrop{background:#040d20bb;backdrop-filter:blur(9px)}
+#guide aside{grid-row:1/4;position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;color:white;padding:32px;background:#0a1930}
+#guide aside img,#guide aside:after{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover}
+#guide aside:after{content:"";z-index:-1;background:linear-gradient(#07152ccd,transparent 32%,#0c203836 50%,#07142bf5)}
+#guide aside b{letter-spacing:2px;font:700 13px monospace;color:#a9ffe8}
+#guide aside em{font:700 14px monospace;color:#ffdc8b;letter-spacing:2px}
+#guide h3{margin:12px 0 0;line-height:1.35;font-size:clamp(25px,3vw,38px);text-wrap:balance}
 #guide header,#guide .pager,#guide nav{display:flex;align-items:center;justify-content:space-between;gap:6px}
-#guide header span{color:#ffda86}
-#guide nav button{flex:1;padding-inline:4px}
-#guide button[aria-pressed=true],#guide .pager button:last-child{background:#94efda;color:#10283b}
-#guide article{overflow:auto;flex:1;min-height:0}
-#guide h3{margin:4px 0 12px;font-size:clamp(20px,4vw,27px)}
-#guide section{border-top:1px solid #ffffff1c;padding:10px 0;line-height:1.65;font-size:15px;color:#d0dfed}
-#guide strong{display:block;color:#96f2dc}
-#guide img{width:100%;height:90px;object-fit:cover;border-radius:10px}
-#guide output{color:#adc7db;font:14px monospace}
-#guide button:disabled{opacity:.38}
-@media(max-width:760px){#guideOpen{position:static;display:block;margin:6px 0;padding:7px 10px}}
+#guide header,#guide .pager{margin:0 7%;padding:21px 0;border-bottom:1px solid #dce4e5}
+#guide nav{gap:clamp(12px,2vw,26px)}
+#guide nav button{color:#566878;padding:12px 0;position:relative;border-radius:0}
+#guide nav button[aria-pressed=true]{color:#027462}
+#guide nav button[aria-pressed=true]:after{content:"";position:absolute;inset:auto 0 -22px;height:3px;background:#0a9b83}
+#guide #guideClose{background:#e5ecee;border-radius:50%;width:32px;height:32px;padding:0}
+#guide article{overflow:auto;padding:8px 7%;scrollbar-width:thin;align-content:center}
+#guide section{padding:13px 0 13px 44px;line-height:1.75;font-size:15px;color:#44566a;position:relative}
+#guide section:before{content:attr(data-no);position:absolute;left:0;top:14px;color:#096b62;background:#d9f2eb;border-radius:9px;font:700 14px/31px monospace;width:31px;text-align:center}
+#guide strong{display:block;color:#122b40;font-size:17px;margin-bottom:3px}
+#guide kbd{font:600 .9em monospace;white-space:nowrap;background:#fff;border:1px solid #cddadd;border-bottom-width:2px;border-radius:5px;padding:1px 4px;color:#1d4153}
+#guide .pager{border:0;border-top:1px solid #dce4e5}
+#guide .pager button{background:#e4ebee}
+#guide .pager button:last-child{background:#11314a;color:white}
+#guide button:hover{color:#078370;transform:none}
+#guide .pager button:last-child:hover{background:#096e63}
+#guide output{color:#546879;font:600 14px monospace}
+#guide button:disabled{opacity:.36}
+#guide progress{position:absolute;bottom:0;left:41%;width:59%;height:4px;border:0;appearance:none}
+#guide progress::-webkit-progress-bar{background:#dce4e5}
+#guide progress::-webkit-progress-value{background:#19b69e;transition:width .25s}
+@media(max-width:760px){
+#guideOpen{position:static;margin:6px 0 16px;padding:7px 10px}
+#menu:has(#home[hidden]){background-position:60%;background-color:#06132b70;background-blend-mode:normal,normal,multiply}
+#guide[open]{grid-template-columns:100%;grid-template-rows:clamp(95px,23dvh,170px) auto minmax(0,1fr) auto}
+#guide aside{grid-row:1;padding:16px 22px}
+#guide h3{margin:3px 0 0;font-size:21px}
+#guide aside em{font-size:11px}
+#guide header,#guide .pager{margin:0 5%;padding:9px 0}
+#guide nav button[aria-pressed=true]:after{bottom:-10px}
+#guide article{padding:4px 5%}
+#guide section{font-size:14px;padding:6px 0 6px 38px}
+#guide progress{left:0;width:100%}
+}
+@media(max-height:450px){#guide aside{padding:12px;justify-content:flex-end}#guide aside b{display:none}#guide[open]{grid-template-rows:auto minmax(0,1fr) auto}#guide aside{grid-row:1/4}#guide{width:98vw}#guide[open]{grid-template-columns:32% 68%}#guide header,#guide .pager{padding:5px 0}#guide nav button[aria-pressed=true]:after{bottom:-6px}#guide progress{left:32%;width:68%}}
 </style>
 <dialog id="guide" aria-label="更新说明与玩法">
-<header><b>寝室世界　<span>1.0 → 2.0</span></b><button aria-label="关闭" id="guideClose">✕</button></header>
-<nav aria-label="章节"></nav>
+<aside><img alt=""><b>✦　DORM LIFE　 /　 232</b><div><em></em><h3></h3></div></aside>
+<header><nav aria-label="章节"></nav><button aria-label="关闭" id="guideClose">✕</button></header>
 <article aria-live="polite"></article>
 <div class="pager"><button>← 上一页</button><output></output><button>下一页 →</button></div>
-</dialog>
+<progress max="11"></progress></dialog>
 <script>
 (()=>{
 const book=[
-['更新说明','从 232 寝室走到运动场','1.0 → 2.0|从寝室出发，现在可以走出 T3 大厅，沿灰路去 T4、球场和露天泳池。','自由穿越|二楼 233 旁有图形传送菜单。选一张场地图，或输入宿舍号。','空中探索|空手按 Z 起飞，俯瞰跑道和极光。死神挑战和对战期间禁飞。'],
+['更新说明','从 232 寝室走到运动场','校园扩建|走出 T3 大厅，沿灰路去 T4、球场和露天泳池。','自由穿越|二楼 233 旁有图形传送菜单。选一张场地图，或输入宿舍号。','空中探索|空手按 Z 起飞，俯瞰跑道和极光。死神挑战和对战期间禁飞。'],
 ['更新说明','2.0 可以和同学一起玩','多人房间|最多 4 人一起探索。门、灯光、电梯和球场比分实时同步。','篮球升级|转身突破后可以直接上篮，助跑起跳还能扣篮挂筐。单挑加入抢断、封盖和罚球。','更多运动|在网球场隔网对打，在足球场组队射门，或从篮球场围网开口去游泳。'],
 ['游戏模式','探索模式','走出寝室|用 WASD 移动，鼠标环顾。按 E 互动，L 开关灯，CapsLock 加速，Shift 下蹲。','自由飞行|空手在平地按 Z，空格上升，Shift 下降。再按 Z 在运动区降落，其他位置返回起飞点。','重新出发|按 R 回到起点。按 Esc 暂停，可以调整设置或回到首页。'],
 ['游戏模式','游戏模式 · 熄灯之前','寻找旋涡门|在 2–9 楼寻找旋涡门，按 E 穿越。等待的 3 秒内无法移动，先确认死神离你够远。','推算密钥|按住 Tab 查看穿越记录，推算本局 232 寝室的三位密钥。','逃回 232|回到二楼，在 232 门前按 E 输入密钥，回车确认，进门才算成功。'],
@@ -158,9 +197,13 @@ function show(i){
  n=Math.max(0,Math.min(i,book.length-1))
  const [label,title,...rows]=book[n]
  for(const b of nav.children)b.setAttribute('aria-pressed',b.textContent===label)
- const pic=rows[3]
- a.innerHTML='<h3>'+title+'</h3>'+(pic?'<img alt="" src="'+pic+'">':'')+rows.slice(0,3).map(row=>{
- const [name,text]=row.split('|');return '<section><strong>'+name+'</strong>'+text+'</section>'
+ const pic=['night.jpg','aerial.jpg','campus.jpg','dorm.jpg','night.jpg','dorm.jpg','hoops.jpg',null,null,null,'swim.jpg'][n]||rows[3]
+ d.querySelector('aside img').src=pic
+ d.querySelector('em').textContent=['1.0 → 2.0','MODE','CAMPUS'][n<2?0:n<5?1:2]+'   /   '+String(n+1).padStart(2,'0')
+ d.querySelector('h3').textContent=title
+ d.querySelector('progress').value=n+1
+ a.innerHTML=rows.slice(0,3).map((row,i)=>{
+ const [name,text]=row.split('|');return '<section data-no="0'+(i+1)+'"><strong>'+name+'</strong>'+text.replace(/WASD|CapsLock|Shift|Tab|Esc|[A-Z](?![0-9a-z])|空格|回车|左键/g,key=>'<kbd>'+key+'</kbd>')+'</section>'
  }).join('')
  a.scrollTop=0
  prev.disabled=n===0;next.textContent=n===book.length-1?'完成 ✓':'下一页 →'
