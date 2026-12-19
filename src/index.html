@@ -75,7 +75,7 @@ main{max-height:100vh;overflow:auto;padding:20px 12px 22px 0}
 #turnShade{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse,#06112400 25%,#0611249e 100%)}
 </style><body>
 <div id="turnShade"></div><div id="hud"><div id="roomHud" hidden></div><div id="courtUI" hidden><b id="total"></b><div id="action"></div><div id="meter"><div id="power"></div><div id="sweet"></div></div></div><div id="book"></div><div id="danger"></div><div id="huntPanel" hidden></div><div id="log" hidden></div><div id="stance" style="position:absolute;left:21px;top:128px;color:#96f2dc;font-weight:bold"></div><div id="level">2 F</div><div id="travel"></div><div id="score"></div><div id="help">按住 CapsLock 加速　 Shift 下蹲　 E 开关门 / 互动　 L 开关灯　 R 回到起点　 Z 飞行　 Esc 暂停</div><svg id="aim" width="17" height="17" viewBox="0 0 18 18" style="filter:drop-shadow(0 1px 1px #101427)"><path d="M9 1v5m0 6v5M1 9h5m6 0h5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="9" r="1.1" fill="currentColor"/></svg><div id="tip"></div><div id="msg"></div><div id="bar"></div></div>
-<div id="menu"><main><button id=guideOpen><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20"/></svg>更新说明与玩法 <b>1.0 → 2.0</b></button><small>✦　DORM LIFE　 /　 232</small><h1>寝室世界 <span>2.0</span></h1><h2>熄灯之前</h2><p id="intro">在 2–9 楼找旋涡门，按 E 穿越，3 秒内无法移动。<br>按住 Tab 查记录，推算 232 的三位密钥。<br>避开死神，在 232 门前按 E 解锁并进门。</p><div id="choices">
+<div id="menu"><button id="tourToggle" aria-label="暂停校园漫游">Ⅱ</button><main><button id=guideOpen><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20"/></svg>更新说明与玩法 <b>1.0 → 2.0</b></button><small>✦　DORM LIFE　 /　 232</small><h1>寝室世界 <span>2.0</span></h1><h2>熄灯之前</h2><p id="intro">在 2–9 楼找旋涡门，按 E 穿越，3 秒内无法移动。<br>按住 Tab 查记录，推算 232 的三位密钥。<br>避开死神，在 232 门前按 E 解锁并进门。</p><div id="choices">
 <button id="free">探索模式 <span>自由穿越 · 无死神</span></button>
 <button id="play">游戏模式 <span>密钥挑战 · 死神追踪</span></button>
 <button id="again" hidden>重新开局</button>
@@ -108,13 +108,19 @@ main{max-height:100vh;overflow:auto;padding:20px 12px 22px 0}
 <div><span>取景地点</span> T3宿舍楼周边</div>
 </div></main></div>
 <style>
-#menu:has(#home[hidden]){background:linear-gradient(90deg,#071429fa 0%,#071429cd 30%,#0a163700 73%),linear-gradient(0deg,#060d26a8,transparent 55%),url("twilight.jpg") center/cover}
+#menu:has(#home[hidden]){background:linear-gradient(90deg,#071429fa 0%,#071429cd 30%,#0a163700 73%),linear-gradient(0deg,#060d26a8,transparent 55%)}
 #menu main{scrollbar-width:thin;scrollbar-color:#7994ab55 transparent}
 #menu h1{letter-spacing:.01em;text-shadow:0 4px 18px #08132a}
 #menu h2{font-weight:700;text-shadow:none;letter-spacing:.32em}
 #menu #choices button{border-radius:12px;transition:transform .2s,filter .2s}
 #menu #choices button:hover{transform:translateX(4px)}
 #choices #multi{background:#364e8ce6}
+#tourToggle{position:absolute;bottom:4vh;right:3vw;border-radius:50%;width:40px;height:40px;background:#091b32cc;border:1px solid #ffffff5c;color:white;font-size:15px;padding:0;box-shadow:none}
+#tourToggle:hover{background:#19344c}
+#menu:has(#home:not([hidden])) #tourToggle{display:none}
+#guide aside{overflow:hidden}
+@media(max-width:760px){#tourToggle{top:12px;right:8px;bottom:auto;width:32px;height:32px}}
+@media(prefers-reduced-motion:reduce){#guide progress::-webkit-progress-value{transition:none!important}}
 #guideOpen,#guide button{font:600 14px "Microsoft YaHei",sans-serif;padding:10px 15px;border-radius:10px;box-shadow:none;color:#203349;background:none;transition:background .15s}
 #guideOpen{position:absolute;right:3vw;top:4vh;display:flex;align-items:center;gap:12px;background:#0c1b32ed;color:white;border:1px solid #adcfe35e;padding:10px 15px;box-shadow:0 6px 22px #07132a33}
 #guideOpen svg{color:#94efda}
@@ -153,7 +159,7 @@ main{max-height:100vh;overflow:auto;padding:20px 12px 22px 0}
 #guide progress::-webkit-progress-value{background:#19b69e;transition:width .25s}
 @media(max-width:760px){
 #guideOpen{position:static;margin:6px 0 16px;padding:7px 10px}
-#menu:has(#home[hidden]){background-position:60%;background-color:#06132b70;background-blend-mode:normal,normal,multiply}
+#menu:has(#home[hidden]){background-color:#06132b70}
 #guide[open]{grid-template-columns:100%;grid-template-rows:clamp(95px,23dvh,170px) auto minmax(0,1fr) auto}
 #guide aside{grid-row:1;padding:16px 22px}
 #guide h3{margin:3px 0 0;font-size:21px}
@@ -174,6 +180,7 @@ main{max-height:100vh;overflow:auto;padding:20px 12px 22px 0}
 <progress max="11"></progress></dialog>
 <script>
 (()=>{
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const book=[
 ['更新说明','从 232 寝室走到运动场','校园扩建|走出 T3 大厅，沿灰路去 T4、球场和露天泳池。','自由穿越|二楼 233 旁有图形传送菜单。选一张场地图，或输入宿舍号。','空中探索|空手按 Z 起飞，俯瞰跑道和极光。死神挑战和对战期间禁飞。'],
 ['更新说明','2.0 可以和同学一起玩','多人房间|最多 4 人一起探索。门、灯光、电梯和球场比分实时同步。','篮球升级|转身突破后可以直接上篮，助跑起跳还能扣篮挂筐。单挑加入抢断、封盖和罚球。','更多运动|在网球场隔网对打，在足球场组队射门，或从篮球场围网开口去游泳。'],
@@ -194,11 +201,25 @@ for(const label of new Set(book.map(p=>p[0]))){
  btn.textContent=label;btn.onclick=()=>show(book.findIndex(p=>p[0]===label));nav.append(btn)
 }
 function show(i){
+ const old=n
  n=Math.max(0,Math.min(i,book.length-1))
+ if(old===n&&d.open)return
+ const animate=d.open&&!reduced.matches
+ const dir=Math.sign(n-old)
  const [label,title,...rows]=book[n]
  for(const b of nav.children)b.setAttribute('aria-pressed',b.textContent===label)
  const pic=['night.jpg','aerial.jpg','campus.jpg','dorm.jpg','night.jpg','dorm.jpg','hoops.jpg',null,null,null,'swim.jpg'][n]||rows[3]
- d.querySelector('aside img').src=pic
+ const cover=d.querySelector('aside img'),caption=d.querySelector('aside div')
+ const aside=cover.parentElement
+ aside.querySelector('.retiring')?.remove()
+ if(animate&&cover.dataset.page!==pic&&cover.naturalWidth){
+  const last=cover.cloneNode()
+  last.className='retiring'
+  aside.append(last)
+  const fade=last.animate([{opacity:1},{opacity:0}],{duration:450,easing:'ease-in-out',fill:'forwards'})
+  fade.onfinish=()=>last.remove()
+ }
+ cover.dataset.page=pic;cover.src=pic
  d.querySelector('em').textContent=['1.0 → 2.0','MODE','CAMPUS'][n<2?0:n<5?1:2]+'   /   '+String(n+1).padStart(2,'0')
  d.querySelector('h3').textContent=title
  d.querySelector('progress').value=n+1
@@ -206,6 +227,11 @@ function show(i){
  const [name,text]=row.split('|');return '<section data-no="0'+(i+1)+'"><strong>'+name+'</strong>'+text.replace(/WASD|CapsLock|Shift|Tab|Esc|[A-Z](?![0-9a-z])|空格|回车|左键/g,key=>'<kbd>'+key+'</kbd>')+'</section>'
  }).join('')
  a.scrollTop=0
+ for(const el of [a,caption]){
+  el.getAnimations().forEach(anim=>anim.cancel())
+  if(animate)el.animate([{opacity:0,transform:'translateX('+dir*(el===a?24:14)+'px)'},{opacity:1,transform:'none'}],
+    {duration:el===a?360:420,easing:'cubic-bezier(.2,.7,.25,1)'})
+ }
  prev.disabled=n===0;next.textContent=n===book.length-1?'完成 ✓':'下一页 →'
  d.querySelector('output').textContent=(n+1)+' / '+book.length
 }
@@ -3394,6 +3420,60 @@ function updateEye(dt){
  }else stairEye=null
  C.position.y+=playerHeight-.08
 }
+const motionPreference=matchMedia('(prefers-reduced-motion: reduce)')
+let tourPaused=motionPreference.matches
+function syncTourButton(){
+ const btn=$('tourToggle')
+ btn.textContent=tourPaused?'▶':'Ⅱ'
+ btn.title=tourPaused?'继续校园漫游':'暂停校园漫游'
+ btn.setAttribute('aria-label',btn.title)
+}
+$('tourToggle').onclick=()=>{tourPaused=!tourPaused;syncTourButton()}
+motionPreference.onchange=e=>{tourPaused=e.matches;syncTourButton()}
+syncTourButton()
+// Separate camera and paired closed paths keep the player's view and controls intact.
+const tourExterior=zones.find(z=>z.lobby).g
+const tourCamera=new T.PerspectiveCamera(64,1,.14,235)
+// Exclude indoor meshes and first-person props from the campus pass.
+tourCamera.layers.set(2)
+for(const root of [outside,tourExterior,hemi,sun])root.traverse(obj=>obj.layers.enable(2))
+const tourKeys=[
+ // camera xyz, focus xyz, in outdoor ground coordinates
+ [43,11,-34,  8,8,16],
+ [57,13,-47, 20,4,-12],
+ [77,16,-54, 48,2,-20],
+ [100,20,-48, 67,1,-23],
+ [124,18,-36, 91,2,-9],
+ [135,13,-13, 105,2,-1],
+ [132,12,12, 104,1,0],
+ [112,18,27, 83,3,-3],
+ [87,22,26, 57,3,-7],
+ [63,18,20, 32,4,1],
+ [43,12,12, 15,4,5],
+ [31,9,0, 6,5,10],
+ [31,10,-17, 3,7,9]
+]
+const tourPath=offset=>new T.CatmullRomCurve3(tourKeys.map(k=>new V().fromArray(k,offset)),true,'catmullrom',.48)
+const tourRail=tourPath(0),tourFocus=tourPath(3),tourTarget=new V()
+let tourTime=0
+function renderTour(dt){
+ if(!document.hidden&&!$('guide').open&&!tourPaused)tourTime=(tourTime+dt)%130
+ const u=tourTime/130
+ if(tourCamera.aspect!==C.aspect){tourCamera.aspect=C.aspect;tourCamera.updateProjectionMatrix()}
+ tourRail.getPoint(u,tourCamera.position)
+ tourFocus.getPoint(u,tourTarget)
+ tourCamera.position.y+=outside.position.y+courtBase
+ tourTarget.y+=outside.position.y+courtBase
+ tourCamera.lookAt(tourTarget)
+ const fog=S.fog.density
+ // The complete T3 facade is normally rendered only at ground level.
+ const visible=tourExterior.visible,y=tourExterior.position.y
+ tourExterior.visible=true
+ tourExterior.position.y=outside.position.y+courtBase
+ S.fog.density=.004
+ try{R.render(S,tourCamera)}
+ finally{S.fog.density=fog;tourExterior.visible=visible;tourExterior.position.y=y}
+}
 function draw(now){let frameTime=(now-prev)/1000,dt=Math.min(.05,frameTime),t=now*.001;prev=now;
 hand.visible=running;if(running)floatCrystal(t)
 if(running){animateDoors(dt);moveCars(dt);entrances(dt);for(let i=0;i<3;i++)step(dt/3);tickTrick(dt);updateEye(dt);
@@ -3405,7 +3485,10 @@ else {arms.visible=arcPreview.visible=palmBall.visible=bat.visible=serveBall.vis
 parts.forEach((g,i)=>g.rotation.set(0,.11*Math.sin(t+i),-.16+.045*Math.sin(t*2+i)));
 stars.forEach(({g,y})=>{g.rotation.y=running?t*1.6:-.4;g.visible=running&&!targets[3+stars.findIndex(a=>a.g===g)].done;g.position.y=y+.052*Math.sin(t*2.6)});
 for(let i=0;i<4&&pendingSigns.length;i++)pendingSigns.pop()(level)
-onlineFrame(dt,t);waterTime.value=t;climate(t);skyMat.uniforms.time.value=t;R.render(S,C);requestAnimationFrame(draw)}requestAnimationFrame(draw)
+onlineFrame(dt,t);waterTime.value=t;climate(t);skyMat.uniforms.time.value=t
+if(!started&&!running)renderTour(dt)
+else R.render(S,C)
+requestAnimationFrame(draw)}requestAnimationFrame(draw)
 </script></body></html>
 
 
