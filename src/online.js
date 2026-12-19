@@ -93,6 +93,7 @@ function onlineFrame(dt,t){
   const moving=g.position.distanceToSquared(to)>.002
   g.position.lerp(to,1-Math.exp(-16*dt))
   body.rotation.y=state[4];body.scale.y=state[5]/1.52
+  tag.visible=chargeStart===null&&!follow
   tag.position.y=1.92*body.scale.y;tag.quaternion.copy(C.quaternion)
   const swimming=state[6]===11
   body.rotation.order='YXZ'

@@ -42,7 +42,7 @@ main{max-height:100vh;overflow:auto;padding:20px 12px 22px 0}
 #settings output,#settings select{float:right;color:#91efda}
 #settings input{display:block;width:100%;margin:12px 0;accent-color:#91efda}
 #settings select{background:#213351;padding:4px 16px}
-#courtUI{position:absolute;top:21%;left:20px;font-size:14px;padding:12px 16px}
+#courtUI{position:absolute;top:max(154px,21%);left:20px;font-size:14px;padding:12px 16px}
 #total{color:#ffcf61;font-size:18px}#action{margin-top:5px}
 #meter{position:relative;margin-top:10px;background:#40516a;border-radius:4px;height:10px;width:240px;overflow:hidden}
 #power{background:#ffb347;height:100%}#sweet{position:absolute;top:0;transform:translateX(-50%);width:21%;height:100%;border:2px solid white;background:#63efac8f}
@@ -89,7 +89,7 @@ main{max-height:100vh;overflow:auto;padding:20px 12px 22px 0}
 <button id="defaults">恢复默认</button> <button id="done">完成</button>
 </section>
 
-<footer>W A S D　移动　 /　 鼠标　环顾　 /　 空格　跳跃<br>CapsLock　按住加速　 /　 Shift　按住下蹲<br>E　互动　 /　 1–4　选方块　 /　 左键拆除 · 右键放置</footer>
+<footer>W A S D　移动　 /　 鼠标　环顾　 /　 空格　跳跃<br>CapsLock　按住加速　 /　 Shift　按住下蹲<br>E　互动　 /　 1–4 / 滚轮　水晶球换色　 /　 左键拆除 · 右键放置</footer>
 <div class="credits">
 <div><span>制作者</span> Dove</div>
 <div><span>取景地点</span> T3宿舍楼周边</div>
@@ -2071,7 +2071,7 @@ function bone(m,a,b){
 const wrists=[-1,1].map(side=>{
  const piece=(w,c)=>mesh(arms,0,0,0,w,1,w,c,true)
  const sleeve=piece(.099,0x355590),cuff=piece(.098,0x8aceef),fore=piece(.076,skinTone),palm=piece(.064,skinTone)
- const fingers=Array.from({length:4},()=>piece(.016,0xffcc99))
+ const fingers=Array.from({length:4},()=>piece(.016,0xffcc99)),thumb=piece(.021,skinTone)
  return (end,tip,lift,flick=0,rig=null)=>{
   let elbow=new V(side*(.31-(side>0?.082:.40)*lift),-.375+(side>0?.157:.109)*lift+.12*flick,-.215-.13*lift-.085*flick)
   let shoulder=new V(side*.22,-.28,.08)
@@ -2080,12 +2080,21 @@ const wrists=[-1,1].map(side=>{
   bone(cuff,elbow,elbow.clone().lerp(end,.24))
   bone(fore,elbow.clone().lerp(end,.23),end)
   bone(palm,end,tip)
+  const base=end.clone().lerp(tip,.54)
+  bone(thumb,base,base.clone().add(new V(-side*.047,.025,-.026)))
   fingers.forEach((m,i)=>{
-   const a=tip.clone();a.x+=(i-1.5)*.018
+   const guide=rig?.guide||0
+   const a=tip.clone(),offset=i-1.5
+   a.x+=offset*.017*(1-guide);a.y+=offset*.017*guide
    if(rig?.grip){
     const spread=rig.right.clone().multiplyScalar((i-1.5)*.018)
     bone(m,tip.clone().add(spread),rig.grip.clone().add(spread))
-   }else bone(m,a,a.clone().add(new V(-side*.014,.045-.09*flick,-.027-.032*flick)))
+   }else{
+    const spread=(rig?.spread||.019)-.017
+    const length=1-.09*Math.abs(offset)
+    const bend=new V(-side*.012+offset*spread*(1-guide),.052-.115*flick-.043*guide+offset*spread*guide,-.033-.029*guide-.018*flick)
+    bone(m,a,a.clone().addScaledVector(bend,length))
+   }
   })
  }
 })
@@ -2223,7 +2232,7 @@ function dunkPose(d,u,ball){
   pose(end,tip,1,0,rig)
  })
 }
-let trick=null
+let trick=null,spinView=0
 const legsView=new T.Group()
 S.add(legsView);legsView.visible=false
 const trickLegs=[-1,1].map(side=>({
@@ -2249,11 +2258,21 @@ function tickTrick(dt){
  trick.time+=dt;trick.u=Math.min(1,trick.time/(trick.spin?.66:.56))
  if(!carried||!onCourt()||!ground||trick.u===1)stopTrick()
 }
+// The remote avatar completes a turn, the local view only follows the shoulder.
+function spinCamera(dt){
+ const target=trick?.spin?trick.dir*.224*Math.sin(Math.PI*trick.u)**2:0
+ spinView=T.MathUtils.damp(spinView,target,24,dt)
+ if(Math.abs(spinView)<.0001)spinView=0
+ C.rotation.set(pitch,yaw+spinView,-spinView*.095,'YXZ')
+}
 function spinAngle(){return trick?.spin?trick.dir*2*Math.PI*ease(trick.u):0}
 function trickBall(pos,spin,from,u){
  const cross=1-2*smoothRange(u,.13,.87),dip=4*u*(1-u)
  if(spin)pos.set(.4*from*cross,.99-.32*dip,-.48+.25*dip)
- else pos.set(.43*from*cross,.12+.94*(1-4*Math.min(u,1-u)**2),-.46+.42*dip)
+ else{
+  const down=2*Math.min(u,1-u)
+  pos.set(.39*from*cross,.122+.93*(1-down*down),-.51+.48*smoothRange(down,0,1))
+ }
  return pos
 }
 function trickPose(ball){
@@ -2272,11 +2291,16 @@ function trickPose(ball){
  const local=v=>C.worldToLocal(v.applyAxisAngle(new V(0,1,0),yaw).add(p))
  ball.copy(local(q.clone()));palmBall.rotation.z=from*u*2*Math.PI
  wrists.forEach((pose,i)=>{
-  const side=2*i-1,reach=spin?1:1-smoothRange(Math.abs(u-(side===from?0:1)),.1,.44)
-  const hand=new V(side*.42,.76,-.36).lerp(q.clone().add(new V(side*.033,.103,.064)),reach)
-  const elbow=local(new V(side*.356,.925-.15*dip,-.14))
+  const side=2*i-1,pass=side===from?u:1-u
+  const reach=1-smoothRange(pass,.13,spin?.61:.44)
+  const sweep=Math.sin(Math.PI*smoothRange(pass,0,.68))
+  const hand=new V(side*(.37+.06*dip),.99-.21*dip,-.395-.09*dip)
+  hand.lerp(q.clone().add(new V(side*.055,.108,.065)),reach)
+  hand.x-=side*.078*sweep;hand.y-=.11*sweep
+  const elbow=local(new V(side*(.39+.06*sweep),.962-.15*dip,-.16-.035*sweep))
   const shoulder=local(new V(side*.216,1.16-.12*dip,.02))
-  pose(local(hand.clone()),local(hand.clone().add(new V(0,.012,-.076))),0,0,{elbow,shoulder})
+  const tip=hand.clone().add(new V(-side*(.033+.032*sweep),.012-.048*sweep,-.073))
+  pose(local(hand),local(tip),0,sweep*.54,{elbow,shoulder,spread:.025})
  })
 }
 function basketPose(dt){
@@ -2288,33 +2312,47 @@ function basketPose(dt){
  hand.visible=false
  const flight=dunk?Math.min(1,dunk.time/dunk.duration):0
  const lifting=chargeStart!==null||dunk||follow||!ground
- gather=T.MathUtils.clamp(gather+(lifting?5:-4)*dt,0,1)
- const lift=follow?1:ease(gather),flick=follow?Math.sin(Math.PI*follow/.33):0
+ gather=T.MathUtils.clamp(gather+(lifting?3.1:-4)*dt,0,1)
+ const recovery=follow?1-follow/.46:0
+ const lift=follow?1:ease(gather),flick=smoothRange(recovery,0,.31)*(1-smoothRange(recovery,.58,1))
  if(!lifting)dribble=(dribble+dt*(1.38+.136*momentum.length()))%1
  const bounce=1-(2*dribble-1)**2
  const ball=palmBall.position
  handOffset=T.MathUtils.damp(handOffset,dribbleSide,15,dt)
  ball.set(.295*handOffset,-.105-.65*(1-bounce),-.55-.17*(1-bounce))
  ball.lerp(releasePoint,lift)
+ ball.y-=.058*Math.sin(Math.PI*lift);ball.z+=.044*Math.sin(Math.PI*lift)
  palmBall.rotation.x=(1-lift)*dribble*2*Math.PI
  if(dunk)return dunkPose(dunk,flight,ball)
  if(trick)return trickPose(ball)
  palmBall.rotation.z=0
  wrists.forEach((pose,i)=>{
   const side=i*2-1
-  const end=new V(side*.29,-.31,-.37),tip=new V(side*.29,-.265,-.43)
+  const end=new V(side*.32,-.275,-.39),tip=new V(side*.292,-.22,-.454)
   if(side===dribbleSide){
-   end.set(side*.29,-.187+.174*bounce,-.424)
-   tip.set(side*.295,-.20+.201*bounce,-.522)
+   end.set(side*.295,-.212+.19*bounce,-.44)
+   tip.set(side*.295,-.215+.227*bounce,-.53)
   }
-  const wrist=releasePoint.clone().add(i?new V(.014,-.117,.082):new V(-.147,-.045,.053))
-  const palm=releasePoint.clone().add(i?new V(.007,-.077,.084):new V(-.112,.005,.035))
+  // Shooting hand cups the underside, guide hand slides to the side.
+  const wrist=releasePoint.clone().add(i?new V(.018,-.133,.073):new V(-.168,.001,.072))
+  const palm=releasePoint.clone().add(i?new V(.01,-.099,.096):new V(-.123,.026,.048))
+  const tuck=Math.sin(Math.PI*lift)
   end.lerp(wrist,lift);tip.lerp(palm,lift)
+  end.y-=.058*tuck;tip.y-=.058*tuck
+  end.z+=.044*tuck;tip.z+=.044*tuck
   if(follow){
-   end.addScaledVector(i?new V(0,.199,-.146):new V(-.128,.07,-.07),flick)
-   tip.addScaledVector(i?new V(0,.18,-.235):new V(-.128,.06,-.092),flick)
+   const lower=smoothRange(recovery,.5,1)
+   end.addScaledVector(i?new V(-.046,.179,-.165):new V(-.236,-.045,-.024),flick)
+   tip.addScaledVector(i?new V(-.058,.122,-.282):new V(-.251,-.05,-.038),flick)
+   end.y-=lower*.76;tip.y-=lower*.76
+   end.x+=side*.13*lower;tip.x+=side*.13*lower
   }
-  pose(end,tip,lift,i?flick:0)
+  const elbow=new V(side*.337,-.343,-.21)
+  elbow.lerp(i?new V(.28,-.107,-.37):new V(-.237,-.075,-.35),lift)
+  elbow.addScaledVector(i?new V(-.042,.18,-.17):new V(-.093,-.084,0),flick)
+  elbow.y-=.34*smoothRange(recovery,.5,1)
+  pose(end,tip,lift,i?flick:0,{shoulder:new V(side*.225,-.282,.038),elbow,
+   spread:.018+.009*lift,guide:i?0:lift*(1-flick)})
  })
  if(arcPreview.visible)drawArc(launchPlan())
 }
@@ -2323,7 +2361,7 @@ function shoot(){
  const b=carried,{start,velocity}=launchPlan()
  if((room.joined||room.local)){room.releasing=true;command('shot',balls.indexOf(b),...start.toArray(),...velocity.toArray())}
  else {b.v.copy(velocity);b.m.position.copy(start);b.live=true;b.launch=p.clone();b.slam=false}
- carried=null;chargeStart=null;follow=.33
+ carried=null;chargeStart=null;follow=.46
 }
 
 function updateBall(b,dt){
@@ -2535,7 +2573,7 @@ function sports(dt){
   if(carried&&!dunk){
    let {ideal,green}=launchPlan()
    $('power').style.background=green?'#72ffc1':'#ffb347'
-   $('action').textContent=chargeStart!==null?(green?'现在松手！':ideal===null?'对准篮筐 · 松手出球':'蓄力到绿色区松手'):nearRim()?(ground?'空格起跳 → 左键扣篮 · 按住挂筐':'左键飞身扣篮！'):'Q 换手 · X 胯下 · F 转身 · 左键传球 / 蓄力'
+   $('action').textContent=chargeStart!==null?(green?'现在松手！':ideal===null?'对准篮筐 · 松手出球':'蓄力到绿色区松手'):nearRim()?(ground?'空格起跳 → 左键扣篮 · 按住挂筐':'左键飞身扣篮！'):'Q 换手 · X 胯下 · A/D + E 转身 · 左键传球 / 蓄力'
    if(trick)$('action').textContent=trick.spin?'转身换手':'胯下换手'
    $('sweet').hidden=ideal===null
    $('sweet').style.left=ideal*100+'%'
@@ -2743,7 +2781,7 @@ function setFloor(n,car=null){
  if(running&&!jumpingOut&&!onStairs(p))say('已到 '+n+' 楼')
 }
 const start232={point:new V(.018,0,-7.333),yaw:Math.PI,pitch:-.077};
-function reset(){leaveWater();if(room.local)endPractice();if(carried)putBack(carried);dunk=null;follow=0;leaveTennis();jumpingOut=false;playerHeight=1.52;setFloor(2);p.copy(start232.point);yaw=start232.yaw;pitch=start232.pitch;vy=0;ground=true;for(let b of [...blocks])if(body(p).intersectsBox(b)){S.remove(b.obj);walls.splice(walls.indexOf(b),1);blocks.splice(blocks.indexOf(b),1)}}beginHunt()
+function reset(){spinView=0;leaveWater();if(room.local)endPractice();if(carried)putBack(carried);dunk=null;follow=0;leaveTennis();jumpingOut=false;playerHeight=1.52;setFloor(2);p.copy(start232.point);yaw=start232.yaw;pitch=start232.pitch;vy=0;ground=true;for(let b of [...blocks])if(body(p).intersectsBox(b)){S.remove(b.obj);walls.splice(walls.indexOf(b),1);blocks.splice(blocks.indexOf(b),1)}}beginHunt()
 const instructions='自由探索宿舍与球场，或挑战 232 密钥。'
 function front(){
  if(room.local)endPractice()
@@ -2799,12 +2837,14 @@ if(onCourt()&&e.code==='KeyH'&&explore&&!myDuel()){
  return
 }
 if((room.joined||room.local)&&onCourt()&&duelKey(e.code))return
-if(myDuel()?.ft&&['Space','KeyQ','KeyX','KeyF','KeyR'].includes(e.code))return
+if(myDuel()?.ft&&['Space','KeyQ','KeyX','KeyE','KeyR'].includes(e.code))return
 if((room.joined||room.local)&&duelBusy())return
-if(myDuel()&&!myDuel().ft&&carried&&(e.code==='KeyA'||e.code==='KeyD')&&!keys.KeyS){
- startTrick(true,e.code==='KeyA'?1:-1)
+if(e.code==='KeyE'&&carried&&onCourt()){
+ const dir=Number(!!keys.KeyA)-Number(!!keys.KeyD)
+ if(dir&&!keys.KeyS)startTrick(true,dir)
+ return
 }
-if(e.code==='KeyF'||e.code==='KeyX'){startTrick(e.code==='KeyF');return}
+if(e.code==='KeyX'){startTrick(false);return}
 if(trick&&e.code==='Space')stopTrick()
 if(e.code==='KeyQ'&&!trick&&carried&&ground&&chargeStart===null){dribbleSide*=-1;dribble=0;return}
 // Resolve the pickup against the current position, including the first frame after travel.
@@ -2998,10 +3038,83 @@ if(p.y>1.74){p.y=1.74;vy=0}
 let playerBox=body(p);for(let w of walls)if(w.intersectsBox(playerBox)){if(vy<0){p.y=w.max.y;ground=true}else p.y=w.min.y-playerHeight-.001;vy=0}
 }
 S.add(C);
-let hand=new T.Group();C.add(hand);hand.rotation.set(.27,-.43,0);
-function held(z,d,c){let m=mesh(hand,0,0,z,.076,.076,d,c,true);m.material.depthTest=false;m.renderOrder=50-z;return m}
-held(.07,.13,0x37558c);held(.011,.03,0x92c9e6);held(-.046,.09,0xffbd8a);
-let cube=held(-.105,.09,colors[0]);cube.scale.set(.09,.09,.09);cube.position.y=.043;cube.material=new T.MeshLambertMaterial({depthTest:false});
+// An open palm and a floating crystal share the build palette.
+const hand=new T.Group(),crystal=new T.Group()
+C.add(hand);hand.add(crystal)
+function handPart(a,b,width,color,depth=width){
+ const m=mesh(hand,0,0,0,width,1,depth,color,true)
+ bone(m,new V(...a),new V(...b))
+ m.material.depthTest=false;m.renderOrder=50
+}
+handPart([.092,-.125,.18],[.036,-.051,.073],.091,0x345790)
+handPart([.036,-.051,.073],[.026,-.04,.056],.094,0x8bcafa)
+handPart([.026,-.04,.056],[0,-.009,.008],.073,skinTone,.051)
+handPart([.006,-.014,.024],[-.016,.002,-.045],.087,skinTone,.036)
+for(let i=0;i<4;i++){
+ const x=(i-1.5)*.021-.015,z=-.08+.004*(i-1)**2
+ const joint=[x-.012,.013,z]
+ handPart([x,0,-.041],joint,.016,skinTone)
+ handPart(joint,[x-.013,.034,z-.015],.015,0xffce9f)
+}
+handPart([-.028,-.01,.008],[-.061,.009,-.009],.022,skinTone)
+handPart([-.061,.009,-.009],[-.073,.034,-.021],.019,0xffcc99)
+const gemTint=new T.Color(),gemWhite=new T.Color(white),gemTime={value:0}
+const gem=new T.Mesh(new T.IcosahedronGeometry(.054,3),new T.ShaderMaterial({
+ depthTest:false,depthWrite:false,uniforms:{tint:{value:gemTint},time:gemTime},
+ vertexShader:`varying vec3 v,viewDir;
+ void main(){
+  viewDir=-modelViewMatrix[3].xyz;v=normalMatrix*position;
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+ }`,
+ fragmentShader:`varying vec3 v,viewDir;uniform vec3 tint;uniform float time;
+ void main(){
+  vec3 n=normalize(v),face=normalize(cross(dFdx(v),dFdy(v)));
+  vec3 eye=normalize(viewDir);
+  vec3 right=normalize(cross(vec3(0.,1.,0.),eye));
+  vec2 p=vec2(dot(n,right),dot(n,cross(eye,right)));
+  float r=length(p),rim=pow(1.-max(dot(n,eye),0.),2.);
+  float veins=sin(7.*p.y+3.*sin(4.*p.x+time)+2.*n.z-time);
+  float facet=dot(face,normalize(vec3(-.6,.8,.25)));
+  vec3 col=tint*(.14+.42*facet+.38*veins*veins)+vec3(.035,.02,.13);
+  col+=tint*(1.-smoothstep(.05,.53,r))*.85;
+  col+=vec3(.87,.96,1.)*(pow(max(0.,1.-r),9.)+rim*.85);
+  col+=vec3(1.)*pow(max(0.,dot(face,normalize(eye-right*.45+vec3(0.,.5,0.)))),50.);
+  col+=tint*pow(max(0.,1.-abs(r-.76)),19.)*.65;
+  gl_FragColor=vec4(col,1.);
+  #include <colorspace_fragment>
+ }`
+}))
+gem.renderOrder=55;crystal.add(gem)
+const haloCanvas=document.createElement('canvas');haloCanvas.width=haloCanvas.height=128
+const hc=haloCanvas.getContext('2d'),gradient=hc.createRadialGradient(64,64,0,64,64,64)
+gradient.addColorStop(0,'white');gradient.addColorStop(.45,'rgba(255,255,255,.45)');gradient.addColorStop(1,'rgba(255,255,255,0)')
+hc.fillStyle=gradient;hc.fillRect(0,0,128,128)
+const glow=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(haloCanvas),transparent:true,depthTest:false,depthWrite:false,blending:T.AdditiveBlending,opacity:.57}))
+glow.scale.setScalar(.235);glow.renderOrder=56;crystal.add(glow)
+const orbit=new T.Group();crystal.add(orbit)
+const glint=new T.MeshBasicMaterial({transparent:true,opacity:.82,depthTest:false,depthWrite:false,blending:T.AdditiveBlending})
+for(let i=0;i<2;i++){
+ const arc=new T.Mesh(new T.TorusGeometry(.073,.00085,5,48,2.56),glint)
+ arc.rotation.z=i*Math.PI;arc.renderOrder=57;orbit.add(arc)
+}
+const motes=Array.from({length:11},(_,i)=>{
+ const shard=new T.Mesh(new T.OctahedronGeometry(.0026),glint)
+ shard.renderOrder=58;crystal.add(shard);return shard
+})
+function floatCrystal(t){
+ const moving=keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD
+ hand.position.set(Math.min(.38,.21*C.aspect),-.297+(moving?Math.sin(t*10)*.007:0),-.47)
+ hand.rotation.set(.08,-.08,.12)
+ crystal.position.set(-.031,.178+.011*Math.sin(2.6*t),-.04)
+ gemTime.value=t;gemTint.set(colors[slot])
+ glow.material.color.copy(gemTint);glint.color.copy(gemTint).lerp(gemWhite,.44)
+ gem.rotation.y=.52*t;orbit.rotation.set(1.04+.2*Math.sin(t),.25,.86*t,'YXZ')
+ motes.forEach((m,i)=>{
+  const angle=i*2.4+t*.78
+  m.position.set(.083*Math.cos(angle),.078*Math.sin(angle*1.74),.062*Math.sin(angle))
+  m.scale.setScalar(.65+.48*Math.sin(3*t+i)).y*=1.8
+ })
+}
 let prev=performance.now();
 let stairEye=null
 function updateEye(dt){
@@ -3017,12 +3130,12 @@ function updateEye(dt){
  C.position.y+=playerHeight-.08
 }
 function draw(now){let frameTime=(now-prev)/1000,dt=Math.min(.05,frameTime),t=now*.001;prev=now;
-hand.visible=running;hand.position.set(.24*C.aspect,-.269+(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD ?Math.sin(t*10)*.009:0),-.42);cube.material.color.set(colors[slot]);
+hand.visible=running;if(running)floatCrystal(t)
 if(running){animateDoors(dt);moveCars(dt);entrances(dt);for(let i=0;i<3;i++)step(dt/3);tickTrick(dt);updateEye(dt);
 let status=playerHeight<1.51?'▼ 下蹲':keys.CapsLock?'» 加速中':'';
 if($('stance').textContent!==status)$('stance').textContent=status;const dip=trick?Math.sin(Math.PI*trick.u)**2:0
 if(trick&&!trick.spin)C.position.y-=dip*.19
-C.rotation.set(pitch,yaw,0,'YXZ');C.updateMatrixWorld();aim();sports(Math.min(.12,frameTime));swimFrame();huntTick(Math.min(.3,frameTime),t)}
+spinCamera(dt);C.updateMatrixWorld();aim();sports(Math.min(.12,frameTime));swimFrame();huntTick(Math.min(.3,frameTime),t)}
 else {arms.visible=arcPreview.visible=palmBall.visible=bat.visible=serveBall.visible=gripArm.visible=tossArm.visible=false;spirit.visible=ownerTag.visible=spiritTag.visible=false;if(level===2&&!match.lost){C.position.copy(start232.point);C.position.y+=1.44;C.rotation.set(start232.pitch,start232.yaw,0,"YXZ")}ghost.visible=false}
 parts.forEach((g,i)=>g.rotation.set(0,.11*Math.sin(t+i),-.16+.045*Math.sin(t*2+i)));
 stars.forEach(({g,y})=>{g.rotation.y=running?t*1.6:-.4;g.visible=running&&!targets[3+stars.findIndex(a=>a.g===g)].done;g.position.y=y+.052*Math.sin(t*2.6)});

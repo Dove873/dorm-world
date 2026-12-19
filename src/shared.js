@@ -180,11 +180,16 @@ function animateMate(m,t,moving){
   if(i%2&&d?.ids.includes(m.id)&&state[2]>.1&&!state[6]){
    arm.rotation.x=2.74;arm.rotation.z=-side*.18;return
   }
-  if(i===3&&k&&m.motion==='steal'){arm.rotation.x=1.65;return}
+  if(i%2&&d?.ids.includes(m.id)&&!d.ft&&!d.lock&&!d.winner&&room.world.balls[d.ball].owner!==m.id&&!state[6]){
+   const swipe=i===3&&m.motion==='steal'?Math.sin(Math.PI*k):0
+   arm.rotation.x=1.19+.12*Math.sin(t*4)*side+.54*swipe
+   arm.rotation.z=side*(.68-.99*swipe)
+   return
+  }
   if(state[6]===9||state[6]===10){
    const t=state[7]*2%1,from=state[7]>=.5?1:-1
    if(i%2){
-    arm.rotation.x=.48+.76*(side===from?1-t:t)
+    arm.rotation.x=.51+.83*(1-smoothRange(side===from?t:1-t,.09,.65))
     arm.rotation.z=side*.29
    }else if(state[6]===10){
     arm.rotation.x=side*from*.51*Math.sin(Math.PI*t)
@@ -198,11 +203,11 @@ function animateMate(m,t,moving){
     arm.rotation.x=active?1.35+.98*Math.sin(Math.PI*state[7])+.39*state[7]:-.33
     arm.rotation.z=active?-side*.23:side*.42
    }
-   else if(k&&m.motion==='shot')arm.rotation.x=1.5+k
+   else if(k&&m.motion==='shot'){arm.rotation.x=(i===3?2.66:1.82)*smoothRange(k,0,.48);arm.rotation.z=side*.16}
    else if(state[6]===1){
     const {side,bounce}=remoteBounce(m)
     if((i===1?-1:1)===side)arm.rotation.x=.48+.91*bounce
-   }else if(state[6]===5)arm.rotation.x=1.25+Math.min(1,state[7]*6)
+   }else if(state[6]===5){const lift=smoothRange(state[7],0,.22);arm.rotation.x=1.21+lift*(i===3?1.11:.96);arm.rotation.z=(i===3?-.11:.43)*lift}
    else if(court){arm.rotation.x=i===3?1.02+1.12*swing:lime.visible?1.2:.32;arm.rotation.z=i===3?.25-1.4*swing:0}
   }
  })
@@ -291,7 +296,7 @@ function duelHud(){
    return
   }
   const role=duelBusy()&&d.push?d.push.kind+'犯规 · 进攻方重新开球':duelBusy()?(d.attack===room.id?'你发球 · 弧顶就位':'你防守 · 弧内就位'):
-   carried?(contactSpeed()<1?'贴防 · A 左转身 / D 右转身 · X 护球':'进攻 · 对准比赛篮筐投篮'):room.world.balls[d.ball].owner?(performance.now()-swipeAt<860?'收手中 · 保持防守距离':pushing?'停止前顶！小心推人犯规':'左键抢断 · 空格封盖 · 横移跟防'):'E 抢篮板'
+   carried?(contactSpeed()<1?'贴防 · A/D + E 转身 · X 胯下':'进攻 · A/D + E 转身 · 左键投篮'):room.world.balls[d.ball].owner?(performance.now()-swipeAt<860?'收手中 · 保持防守距离':pushing?'停止前顶！小心推人犯规':'左键抢断 · 空格封盖 · 横移跟防'):'E 抢篮板'
   $('action').textContent=role+' · 犯规 '+d.ids.map(id=>d.fouls[id]).join(' : ')+' · N 结束'
  }else if(inv?.ids.includes(room.id)){
   $('action').textContent=inv.ids[0]===room.id?'等待对方接受单挑…':playerLabel(inv.ids[0])+' 邀你单挑 · Y 接受 / N 拒绝'
@@ -305,13 +310,18 @@ function guardPose(){
  const d=myDuel()
  if(!d||d.ft||d.winner||carried||dunk||follow||duelBusy())return
  const t=performance.now()-swipeAt
- const swipe=t<350?Math.sin(Math.PI*t/350):0
- const raise=Math.min(1,p.y*1.8)
+ const swipe=smoothRange(t,0,135)*(1-smoothRange(t,145,395))
+ const raise=smoothRange(p.y,0,.72)
+ const lean=(Number(!!keys.KeyD)-Number(!!keys.KeyA))*.037
+ const rhythm=Math.sin(performance.now()*.004)*.012
  hand.visible=false;arms.visible=true
  wrists.forEach((pose,i)=>{
   const side=i*2-1,reach=i?swipe:0
-  const wrist=new V(side*(.35-.13*raise)-.3*reach,-.21+.49*raise+.14*reach,-.48-.22*reach)
-  pose(wrist,wrist.clone().add(new V(-side*.015,.065,-.04)),.35)
+  const wrist=new V(side*(.385-.185*raise)+lean-.34*reach,
+   -.125+.409*raise+.098*reach+side*rhythm,-.52-.12*raise-.254*reach)
+  const tip=wrist.clone().add(new V(-side*.023-.044*reach,.069-.086*reach,-.042-.053*reach))
+  const elbow=new V(side*(.34-.055*raise)+lean-.13*reach,-.305+.295*raise+.152*reach,-.24-.14*raise-.21*reach)
+  pose(wrist,tip,.35,reach*.73,{shoulder:new V(side*.22,-.285,.04),elbow,spread:.031})
  })
 }
 let pushing=0,spinReady=0
