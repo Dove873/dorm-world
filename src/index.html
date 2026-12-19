@@ -60,8 +60,21 @@ main{max-height:100vh;overflow:auto;padding:20px 12px 22px 0}
 #roomStatus{color:#ffdc8b;font-size:15px;overflow-wrap:anywhere}
 #roomHud{position:absolute;left:20px;bottom:84px;color:#acffe3;background:#112139e0;padding:9px 14px;border-radius:7px;font-size:14px}
 #choices #multi{background:#3d51a0}
+#huntPanel.travelMenu{pointer-events:auto;top:50%;transform:translate(-50%,-50%);background:#09192df7;border-color:#98efd782;width:min(830px,91vw);min-width:0;box-sizing:border-box;max-height:94vh;overflow:auto;text-align:left;box-shadow:0 0 0 100vmax #030b1e94}
+#huntPanel.travelMenu header{display:flex;align-items:center;justify-content:space-between;font-size:21px;color:#efffff;font-weight:700}
+.travelMenu button{margin:0;width:auto;min-width:0;border-radius:10px;cursor:pointer;box-shadow:none;letter-spacing:0;font:600 16px/1.5 "Microsoft YaHei",sans-serif}
+.travelMenu header button,.travelMenu footer button{padding:6px 14px;background:#17344a;border:1px solid #456478;color:#adf5e3}
+#huntPanel .destinations{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:15px 0 18px;margin:0;border:none}
+.travelMenu .destinations button{padding:0 0 10px;overflow:hidden;border:1px solid #46627a;background:#142e44;color:white;text-align:left;transition:transform .16s}
+.travelMenu .destinations button:hover,.travelMenu button:focus-visible{transform:translateY(-3px);border-color:#87f7de;background:#194655}
+.destinations img{width:100%;display:block;margin-bottom:10px}
+.destinations kbd{margin:0 10px;font:700 14px monospace}
+#huntPanel.travelMenu footer{display:flex;position:static;align-items:center;flex-wrap:wrap;gap:10px;color:#b7cde0;font-size:14px;border-top:1px solid #385164;margin:0;padding-top:13px}
+.travelMenu em{color:#fff;font:700 20px monospace}
+@media(max-width:600px){#huntPanel .destinations{gap:5px}.travelMenu .destinations button{font-size:13px}.destinations kbd{margin:0 4px}}
+#turnShade{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse,#06112400 25%,#0611249e 100%)}
 </style><body>
-<div id="hud"><div id="roomHud" hidden></div><div id="courtUI" hidden><b id="total"></b><div id="action"></div><div id="meter"><div id="power"></div><div id="sweet"></div></div></div><div id="book"></div><div id="danger"></div><div id="huntPanel" hidden></div><div id="log" hidden></div><div id="stance" style="position:absolute;left:21px;top:128px;color:#96f2dc;font-weight:bold"></div><div id="level">2 F</div><div id="travel"></div><div id="score"></div><div id="help">按住 CapsLock 加速　 Shift 下蹲　 E 开关门 / 互动　 L 开关灯　 R 回到起点　 Esc 暂停</div><svg id="aim" width="17" height="17" viewBox="0 0 18 18" style="filter:drop-shadow(0 1px 1px #101427)"><path d="M9 1v5m0 6v5M1 9h5m6 0h5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="9" r="1.1" fill="currentColor"/></svg><div id="tip"></div><div id="msg"></div><div id="bar"></div></div>
+<div id="turnShade"></div><div id="hud"><div id="roomHud" hidden></div><div id="courtUI" hidden><b id="total"></b><div id="action"></div><div id="meter"><div id="power"></div><div id="sweet"></div></div></div><div id="book"></div><div id="danger"></div><div id="huntPanel" hidden></div><div id="log" hidden></div><div id="stance" style="position:absolute;left:21px;top:128px;color:#96f2dc;font-weight:bold"></div><div id="level">2 F</div><div id="travel"></div><div id="score"></div><div id="help">按住 CapsLock 加速　 Shift 下蹲　 E 开关门 / 互动　 L 开关灯　 R 回到起点　 Z 飞行　 Esc 暂停</div><svg id="aim" width="17" height="17" viewBox="0 0 18 18" style="filter:drop-shadow(0 1px 1px #101427)"><path d="M9 1v5m0 6v5M1 9h5m6 0h5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="9" r="1.1" fill="currentColor"/></svg><div id="tip"></div><div id="msg"></div><div id="bar"></div></div>
 <div id="menu"><main><small>✦　DORM LIFE　 /　 232</small><h1>寝室世界 <span>2.0</span></h1><h2>熄灯之前</h2><p id="intro">在 2–9 楼找旋涡门，按 E 穿越，3 秒内无法移动。<br>按住 Tab 查记录，推算 232 的三位密钥。<br>避开死神，在 232 门前按 E 解锁并进门。</p><div id="choices">
 <button id="free">探索模式 <span>自由穿越 · 无死神</span></button>
 <button id="play">游戏模式 <span>密钥挑战 · 死神追踪</span></button>
@@ -478,7 +491,7 @@ for(let side of [-1,1]){
  ctx.strokeRect(-7.5,-14,15,28);stroke([-7.5,0],[7.5,0]);arc(0,0,1.8)
  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
  const surface=new T.MeshBasicMaterial({map:tex}),rim=new T.TorusGeometry(.23,.024,8,32)
- court(29,-.085,-27,34,.15,64,0x347a72)
+ court(29,-.105,-27,34,.15,64,0x347a72)
  for(let x of [20.5,37.5])for(let z of [-11,-43]){
   const field=new T.Mesh(new T.PlaneGeometry(16,30),surface)
   field.rotation.x=-Math.PI/2;field.position.set(x,courtBase,z);S.add(field)
@@ -513,6 +526,16 @@ for(let side of [-1,1]){
 // Small-sided pitch, long axis parallel to the pool.
 const {x:pitchX,z:pitchZ,end:pitchEnd,half:postX}=Football.field
 const stadiumLights=[52,73,95,116],gateZ=-42
+// Capture both individual meshes and the batched boxes of each facility.
+function turnFacility(x,z,cx,cz){
+ const start=S.children.length,offsets=batches.map(b=>b.length)
+ const rot=new T.Matrix4().makeRotationY(Math.PI/2).setPosition(cx-z,0,cz+x)
+ return ()=>{
+  S.children.slice(start).forEach(m=>m.applyMatrix4(rot))
+  batches.forEach((b,i)=>b.slice(offsets[i]).forEach(([matrix])=>matrix.premultiply(rot)))
+ }
+}
+const turnPitch=turnFacility(pitchX,pitchZ,Football.center.x,Football.center.z)
 {
  const a=document.createElement('canvas');a.width=2560;a.height=1600
  const c=a.getContext('2d')
@@ -566,10 +589,13 @@ const stadiumLights=[52,73,95,116],gateZ=-42
   court(84,.24+i*.22,35.3+i*.67,31,.48+i*.44,.68,steel)
   for(let j=-2;j<=2;j++)court(84+j*6.1,.58+i*.44,35.3+i*.67,5.5,.2,.56,(i+j)%3?0x4584ac:ivory)
  }
- court(39,.008,11.77,10,.016,3.45,0x919590)
- court(86,-.13,6,80,.18,68,0x385f3f)
+ turnPitch()
+ // A separate path stops at the western edge of the track.
+ court(58.5,.006,11.77,49,.012,3.45,0x919590)
  court(40,-.13,34.25,12,.18,11.5,0x40623a)
- court(54,.004,-22,3.2,.012,12,0x989d9a)
+ court(111,-.14,-11.5,62,.18,103,0x385f3f)
+ court(63,-.14,19.5,34,.18,41,0x385f3f)
+ court(63,-.14,-61.5,34,.18,3,0x385f3f)
 }
 // The fence mesh, footing and collision share the same opening.
 const fenceRuns=[[-59,gateZ-1.6],[gateZ+1.6,5]]
@@ -583,14 +609,15 @@ court(46,3,gateZ,.13,.48,3.2,0x133a47)
 sign('游泳池  ↑',45.92,courtBase+3,gateZ,2.9,.43,-Math.PI/2,'#146273')
 sign('篮球场  ↑',46.08,courtBase+3,gateZ,2.9,.43,Math.PI/2,'#146273')
 const swimmer={active:false,phase:0,speed:0,climb:null,under:false}
-const basin={left:50,right:100,near:-33,far:-58}
+const basin={left:49.5,right:74.5,near:-5,far:-55}
+const turnPool=turnFacility(75,-45.5,62,-30)
 const waterTime={value:0},landHelp=$('help').textContent
 sign('←  游泳池',45.92,courtBase+2.22,-26,2.55,.44,-Math.PI/2,'#146273')
 {
  // Leave a real opening through the deck to the tiled basin.
- const {left,right,near,far}=basin
+ const left=50,right=100,near=-33,far=-58
  const deck=(x,z,w,d,color)=>court(x,-.09,z,w,.18,d,color)
- deck(86,-62.5,80,1,0x386344);deck(115.5,-45,21,34,0x396747)
+
  deck(48,-45,4,34,0xd0c4ae);deck(102.5,-45,5,34,0xd0c4ae)
  deck(75,-30.5,50,5,0xd0c4ae);deck(75,-60,50,4,0xd0c4ae)
  // Deck joints, drains and backstroke flags.
@@ -678,7 +705,7 @@ sign('←  游泳池',45.92,courtBase+2.22,-26,2.55,.44,-Math.PI/2,'#146273')
     gl_FragColor=vec4(mix(vec3(.015,.52,.71),vec3(.35,.85,.92),f)+shine*.19,.36+.5*f);
    }`
  }))
- water.rotation.x=-Math.PI/2;water.position.set(75,courtBase-.15,-45.5);water.renderOrder=2;S.add(water)
+ water.rotation.x=-Math.PI/2;water.position.set(75,courtBase-.15,-45.5);water.renderOrder=2;S.add(water);turnPool()
 }
 court(40,-.095,17,12,.17,23,0x40623a)
 for(let item of S.children.slice(skyStart))outside.add(item)
@@ -940,7 +967,7 @@ for(let [id,z] of [[1,.604],[2,-2.64]]){
   c.buttons.push({x,y,button})
  }
 }
-function inside(){return p.x< -20.08?null:cars.find(c=>p.x<jamb-.165&&Math.abs(p.z-c.z)<1.044)}
+function inside(){return flying||p.x< -20.08?null:cars.find(c=>p.x<jamb-.165&&Math.abs(p.z-c.z)<1.044)}
 function liftAction(){
  const car=inside()
  if(car){
@@ -1010,14 +1037,15 @@ function moveCars(dt){
   if(level>1&&p.z< -5.39&&p.z> -7.41&&p.x> -15.15)info='电梯厅　·　沿小号方向前往 '+level+'23 对面的安全出口'
  if(level===1&&!stair&&!landing&&!occupant){
   info=swimmer.active?(swimmer.climb?'正在上岸':(poolEdge()[0]<=1.15?'靠近池壁　·　按 E 上岸':swimmer.under?'水下　·　松开 Shift 或按空格上浮':'自由游泳　·　按住 Shift 下潜')):
-   p.x>=46&&p.z< -28?'露天泳池　·　走入或跳入水中　·　池边按 E 上岸':
+   p.x>=46&&p.x<80&&p.z< -1?'露天泳池　·　走入或跳入水中　·　池边按 E 上岸':
    p.x>35&&p.x<=46&&p.z< -32?'篮球场　·　从围网开口前往泳池':
    onPitch()?pitchState()?.teams[pitchId()]?'':'足球场　·　面向球门进攻':p.x>46||(p.x>=34&&p.z>5)?'田径场　·　进入草坪按 H 挑战足球人机':p.x>12&&p.z>5.4?'网球场　·　两侧通往灰路和田径场':p.x>12?'篮球场　·　远端围网通往泳池':(p.x>(p.z< -9.21?-13.6:-10.86)&&p.x< -7.72&&p.z> -11.29&&p.z<4.95)?'一楼内廊　·　外卖架与自动售货机':p.z>8.5?'T4 宿舍楼　·　沿球场旁灰路返回 T3 宿舍楼':p.x>4.68?'东侧步道　·　连接正门与楼后':p.z>4.98?(p.x> -20.7?'球场旁灰路通往T4 宿舍楼　·　草地可通行':'沿楼侧小路前往正门'):p.x< -20.3?'沿小路绕到楼前　·　正门在东侧':p.z< -11.7?'T3 宿舍楼正门　·　靠近自动开门':p.z< -6.5?'靠近闸机自动通行':'1F　·　入口大厅'
  }
  if(level>1&&p.z>3.52&&Math.abs(p.x)<1.12)info='面朝栏杆按空格跳到楼下　·　沿路牌返回正门'
  if(level===1){
-  const area=swimmer.active?'游泳池':p.x>=46&&p.z< -28?'泳池区':onPitch()?'足球场':p.x>46||p.x>=34&&p.z>5?'田径场':onCourt()?'篮球场':onTennis()?'网球场':'入口大厅'
-  const label='1 F　·　'+area
+  const area=swimmer.active?'游泳池':p.x>=46&&p.x<80&&p.z< -1?'泳池区':onPitch()?'足球场':p.x>46||p.x>=34&&p.z>5?'田径场':onCourt()?'篮球场':onTennis()?'网球场':'入口大厅'
+  const label=flying?'自由飞行　·　'+Math.round(p.y)+' m':'1 F　·　'+area
+  if(flying)info='WASD 移动　·　CapsLock 加速　·　Z 降落'
   if($('level').textContent!==label)$('level').textContent=label
  }
  if($('travel').textContent!==info)$('travel').textContent=info;
@@ -1408,16 +1436,17 @@ for(let z of [5.5,28.5])barrier(23,z,22,.1)
 barrier(34,(5.5+trackA)/2,.1,trackA-5.5)
 barrier(34,(28.5+trackB)/2,.1,28.5-trackB)
 barrier(40,5.25,12,.5);barrier(34,34.25,.1,11.5)
-barrier(46,-61,.1,4);barrier(86,-63,80,.1);barrier(80,39.9,92,.1);barrier(125.9,-11.5,.1,103)
-barrier(84,36.64,31,3.35)
-for(let x of stadiumLights)for(let z of [-17,34.8])barrier(x,z,.21,.21)
+barrier(46,-61,.1,4);barrier(94,-63,96,.1);barrier(88,39.9,108,.1);barrier(141.9,-11.5,.1,103)
+function pitchBarrier(x,z,w,d){const [u,v]=Football.world(x,z);barrier(u,v,d,w)}
+pitchBarrier(84,36.64,31,3.35)
+for(let x of stadiumLights)for(let z of [-17,34.8])pitchBarrier(x,z,.21,.21)
 for(let s of [-1,1]){
  const x=pitchX+s*pitchEnd
- for(let side of [-1,1])barrier(x+s*.675,pitchZ+side*(postX+.05),1.45,.1)
- barrier(x+s*1.35,pitchZ,.04,5.1)
+ for(let side of [-1,1])pitchBarrier(x+s*.675,pitchZ+side*(postX+.05),1.45,.1)
+ pitchBarrier(x+s*1.35,pitchZ,.04,5.1)
 }
-for(let z of [-59.9,-30])for(let x of [47,75,103])barrier(x,z,.15,.15)
-for(let x of [58,69,81,92])barrier(x,-60.8,4,.6)
+for(let x of [47.6,77.5])for(let z of [-2,-30,-58])barrier(x,z,.15,.15)
+for(let z of [-13,-24,-36,-47])barrier(46.7,z,.6,4)
 for(let [lo,hi] of fenceRuns){
  barrier(46,(lo+hi)/2,.11,hi-lo)
  shell(46,.21,(lo+hi)/2,.12,.42,hi-lo,0x264c50)
@@ -1936,23 +1965,37 @@ for(let s of [-1,1])mesh(freeDoor,s*.64,1.12,.06,.038,2.24,.045,0x69e5da,true)
 sign('自由穿越',0,1.98,.063,.88,.206,0,'#254456','#b4ffe8',freeDoor)
 const freeHalo=new T.Mesh(new T.PlaneGeometry(1.18,1.18),portalMat)
 freeHalo.position.set(0,1.13,.09);freeDoor.add(freeHalo)
+function closeTravel(){
+ const el=$('huntPanel')
+ if(!el.classList.contains('travelMenu'))return
+ el.classList.remove('travelMenu');el.hidden=true;el.replaceChildren();pin=null;keys={};drag=false
+ if(running&&!document.pointerLockElement)R.domElement.requestPointerLock()?.catch(()=>say('点击画面继续环顾'))
+}
 function travelInput(error=false){
  keys={};drag=false;pin=''
- panel(error?'没有这个房号，请重输':'自由穿越　·　选择目的地','<section class="destinations"><kbd>B</kbd> 篮球场　 <kbd>T</kbd> 网球场　 <kbd>F</kbd> 足球场</section><em id="digits">_ _ _</em>','宿舍请输入 201–934，每层 01–34　·　回车前往　E 取消')
+ const el=$('huntPanel');el.hidden=false;el.classList.add('travelMenu')
+ el.innerHTML='<header>自由穿越 · 选择目的地<button id="closeTravel">关闭　E</button></header>'+
+ '<section class="destinations">'+[['B','篮球场','basket.jpg'],['T','网球场','tennis.jpg'],['F','足球场','football.jpg']].map(([code,name,img])=>
+ '<button data-place="'+code+'"><img alt="" src="'+img+'"><kbd>'+code+'</kbd>'+name+'</button>').join('')+
+ '</section><footer>宿舍房号 <em id="digits">_ _ _</em><button id="toRoom">前往 ↵</button>'+(error?'房号有误，请重输':'键盘输入 201–934，每层 01–34')+'</footer>'
+ $('closeTravel').onclick=closeTravel;$('toRoom').onclick=freeTravel
+ for(const btn of el.querySelectorAll('[data-place]'))btn.onclick=()=>courtTravel(btn.dataset.place==='B',btn.dataset.place==='F')
+ if(document.pointerLockElement)document.exitPointerLock()
 }
 function courtTravel(basket,football=false){
+ closeTravel()
  pin=null;keys={};focus=null;drag=false;$('huntPanel').hidden=true
  setFloor(1)
- if(football)p.set(pitchX-.83,0,pitchZ)
+ if(football)p.set(Football.center.x,0,Football.center.z+.83)
  else if(basket)p.set(20.5,0,-17.25)
  else p.set(13.65,0,9)
- yaw=basket?0:-Math.PI/2;pitch=football?-.385:-.23;vy=0;ground=true;playerHeight=1.52
+ yaw=basket||football?0:-Math.PI/2;pitch=football?-.385:-.23;vy=0;ground=true;playerHeight=1.52
  say(football?'足球场 · E 自由赛 / H 人机单挑':basket?'篮球场 · 按 E 拾球':'网球场 · 按 E 拿拍')
  if(room.joined)sendPose()
 }
 function freeTravel(){
  if(!/^[2-9](0[1-9]|[12][0-9]|3[0-4])$/.test(pin))return travelInput(true)
- let dest=pin;pin=null;$('huntPanel').hidden=true
+ let dest=pin;closeTravel();pin=null;$('huntPanel').hidden=true
  arrive({num:'自由穿越',dest})
  say('已到达 '+dest+' 宿舍门前')
 }
@@ -2020,7 +2063,7 @@ for(const hoop of hoops){
  shadow.rotation.x=-Math.PI/2;S.add(shadow)
  balls.push({m,shadow,home,v:new V(),live:false})
 }
-function onCourt(){return level===1&&p.x>=11.85&&p.x<=46&&p.z>=-59&&p.z<=5.1}
+function onCourt(){return !flying&&level===1&&p.x>=11.85&&p.x<=46&&p.z>=-59&&p.z<=5.1}
 function putBack(b){
  b.m.position.copy(b.home);b.v.set(0,0,0);b.live=false
  if(carried===b){carried=null;chargeStart=null}
@@ -2241,7 +2284,7 @@ function dunkPose(d,u,ball){
   pose(end,tip,1,0,rig)
  })
 }
-let trick=null,spinView=0
+let trick=null,spinView=0,layup=null,flying=null
 const legsView=new T.Group()
 S.add(legsView);legsView.visible=false
 const trickLegs=[-1,1].map(side=>({
@@ -2264,17 +2307,59 @@ function stopTrick(){
 }
 function tickTrick(dt){
  if(!trick)return
- trick.time+=dt;trick.u=Math.min(1,trick.time/(trick.spin?.66:.56))
- if(!carried||!onCourt()||!ground||trick.u===1)stopTrick()
+ trick.time+=dt;trick.u=Math.min(1,trick.time/(trick.spin?.94:.56))
+ if(!onCourt()||!ground||!carried&&!trick.spin)return stopTrick()
+ if(trick.u===1){
+  const spin=trick.spin
+  stopTrick()
+  if(spin&&carried)beginLayup()
+ }
 }
-// The remote avatar completes a turn, the local view only follows the shoulder.
-function spinCamera(dt){
- const target=trick?.spin?trick.dir*.224*Math.sin(Math.PI*trick.u)**2:0
- spinView=T.MathUtils.damp(spinView,target,24,dt)
- if(Math.abs(spinView)<.0001)spinView=0
- C.rotation.set(pitch,yaw+spinView,-spinView*.095,'YXZ')
+function spinAngle(){
+ if(!trick?.spin)return 0
+ const a=trick.u*Math.PI*2
+ return trick.dir*(a-.54*Math.sin(a))
 }
-function spinAngle(){return trick?.spin?trick.dir*2*Math.PI*ease(trick.u):0}
+function spinCamera(){
+ const angle=spinAngle()
+ if(angle||spinView)$('turnShade').style.opacity=Math.sin(angle/2)**2
+ spinView=angle
+ C.rotation.set(pitch,yaw+angle,0,'YXZ')
+}
+function beginLayup(){
+ const h=playableHoops().find(h=>Math.hypot(h.x-p.x,h.z-p.z)<=2.8&&(h.z-p.z)*h.s>=-.1)
+ if(!h)return
+ const turn=Math.atan2(p.x-h.x,p.z-h.z)-yaw
+ layup={h,u:0,yaw,pitch,turn:T.MathUtils.clamp(Math.atan2(Math.sin(turn),Math.cos(turn)),-.95,.95),side:dribbleSide}
+ ground=false;vy=0;momentum.set(0,0,0);takeoff.set(0,0,0)
+}
+function layupStep(dt){
+ const a=layup,h=a.h
+ if(!carried&&!a.released){layup=null;return}
+ a.u=Math.min(1,a.u+dt/.78)
+ const lift=Math.sin(Math.PI*a.u)
+ p.y=.74*lift
+ yaw=a.yaw+a.turn*smoothRange(a.u,0,.57)
+ pitch=a.pitch+(.28-a.pitch)*lift
+ if(!a.released&&a.u>=.48){
+  a.released=true
+  const start=p.clone().add(new V(.205*a.side,1.84,-.39).applyAxisAngle(new V(0,1,0),yaw))
+  const up=Math.sqrt(19.62*(3.46-start.y)),time=up/9.81+Math.sqrt((3.46-rimY)/4.905)
+  releaseBasket({start,velocity:new V((h.x-start.x)/time,up,(h.z-start.z)/time)})
+ }
+ if(a.u===1){layup=null;p.y=0;ground=true;follow=0}
+}
+function layupPose(ball){
+ const {side,u}=layup,up=smoothRange(u,0,.48),down=smoothRange(u,.65,1)
+ ball.set(.29*side,-.54,-.61).lerp(new V(.205*side,.276,-.485),up)
+ wrists.forEach((pose,i)=>{
+  const sign=i*2-1,main=sign===side
+  const wrist=ball.clone().add(new V(sign*(main?.025:.13),main?-.125:-.08,.048))
+  wrist.lerp(new V(sign*.39,-.49,-.39),main?down:smoothRange(u,.15,.49))
+  const flick=main?smoothRange(u,.4,.61):0
+  pose(wrist,wrist.clone().add(new V(-sign*.036,.065-.103*flick,-.09)),0,flick,{shoulder:new V(sign*.22,-.28,.06),elbow:new V(sign*.34,wrist.y-.31,-.19),spread:.028})
+ })
+}
 function trickBall(pos,spin,from,u){
  const cross=1-2*smoothRange(u,.13,.87),dip=4*u*(1-u)
  if(spin)pos.set(.4*from*cross,.99-.32*dip,-.48+.25*dip)
@@ -2297,7 +2382,7 @@ function trickPose(ball){
   bone(thigh,hip,knee);bone(shin,knee,ankle)
   shoe.position.copy(ankle);shoe.position.z-=.055
  }
- const local=v=>C.worldToLocal(v.applyAxisAngle(new V(0,1,0),yaw).add(p))
+ const local=v=>C.worldToLocal(v.applyAxisAngle(new V(0,1,0),yaw+spinView).add(p))
  ball.copy(local(q.clone()));palmBall.rotation.z=from*u*2*Math.PI
  wrists.forEach((pose,i)=>{
   const side=2*i-1,pass=side===from?u:1-u
@@ -2333,6 +2418,7 @@ function basketPose(dt){
  ball.y-=.058*Math.sin(Math.PI*lift);ball.z+=.044*Math.sin(Math.PI*lift)
  palmBall.rotation.x=(1-lift)*dribble*2*Math.PI
  if(dunk)return dunkPose(dunk,flight,ball)
+ if(layup)return layupPose(ball)
  if(trick)return trickPose(ball)
  palmBall.rotation.z=0
  wrists.forEach((pose,i)=>{
@@ -2368,7 +2454,10 @@ function basketPose(dt){
 }
 function shoot(){
  if(!carried||chargeStart===null)return
- const b=carried,{start,velocity}=launchPlan()
+ releaseBasket(launchPlan())
+}
+function releaseBasket({start,velocity}){
+ const b=carried
  if((room.joined||room.local)){room.releasing=true;command('shot',balls.indexOf(b),...start.toArray(),...velocity.toArray())}
  else {b.v.copy(velocity);b.m.position.copy(start);b.live=true;b.launch=p.clone();b.slam=false}
  carried=null;chargeStart=null;follow=.46
@@ -2458,7 +2547,7 @@ function sportArm(g){
 }
 const handlePose=sportArm(gripArm),servePose=sportArm(tossArm)
 const tennis={bat:null,ball:null,score:[0,0],flight:null,swing:0,reach:0,botSwing:0,z:11.25}
-function onTennis(){return level===1&&p.x>12&&p.x<34&&p.z>5.5&&p.z<28.5}
+function onTennis(){return !flying&&level===1&&p.x>12&&p.x<34&&p.z>5.5&&p.z<28.5}
 function leaveTennis(){
  Object.assign(tennis,{bat:null,ball:null,flight:null,swing:0,reach:0,botSwing:0})
 }
@@ -2574,7 +2663,7 @@ function sports(dt){
  if(carried&&!onCourt())putBack(carried)
  basketPose(dt)
  if(onCourt())guardPose()
- $('courtUI').hidden=!onCourt()
+ $('courtUI').hidden=!onCourt()&&!onTennis()&&!onPitch()
  playTennis(dt)
  if(onCourt()){
   $('total').textContent='篮球　'+points+' 分'+(explore?' · H 挑战人机':'')
@@ -2584,6 +2673,7 @@ function sports(dt){
    let {ideal,green}=launchPlan()
    $('power').style.background=green?'#72ffc1':'#ffb347'
    $('action').textContent=chargeStart!==null?(green?'现在松手！':ideal===null?'对准篮筐 · 松手出球':'蓄力到绿色区松手'):nearRim()?(ground?'空格起跳 → 左键扣篮 · 按住挂筐':'左键飞身扣篮！'):'Q 换手 · X 胯下 · A/D + E 转身 · 左键传球 / 蓄力'
+   if(layup)$('action').textContent='转身上篮'
    if(trick)$('action').textContent=trick.spin?'转身换手':'胯下换手'
    $('sweet').hidden=ideal===null
    $('sweet').style.left=ideal*100+'%'
@@ -2651,6 +2741,7 @@ function huntAim(){
  }
 }
 function panel(title,middle,hint){
+ $('huntPanel').classList.remove('travelMenu')
  const el=$('huntPanel');el.hidden=false
  el.innerHTML='<b>'+title+'</b><div>'+middle+'</div><span>'+hint+'</span>'
 }
@@ -2660,6 +2751,7 @@ function keypad(error=false){
 }
 function huntKeys(e){
  if(e.code==='Tab'){e.preventDefault();if(explore)return true;$('log').hidden=false;return true}
+ if(e.code==='Escape'&&explore&&pin!==null){closeTravel();return true}
  if(e.code==='Escape')return false
  if(warp)return true
  if(pin===null&&e.code==='KeyV'){
@@ -2673,7 +2765,7 @@ function huntKeys(e){
  }
  if(pin===null)return false
  if(e.repeat)return true
- if(e.code==='KeyE'){pin=null;$('huntPanel').hidden=true;return true}
+ if(e.code==='KeyE'){closeTravel();pin=null;$('huntPanel').hidden=true;return true}
  if(explore&&['KeyB','KeyT','KeyF'].includes(e.code)){courtTravel(e.code==='KeyB',e.code==='KeyF');return true}
  if(/^[0-9]$/.test(e.key)&&pin.length<3)pin+=e.key
  if(e.key==='Backspace')pin=pin.slice(0,-1)
@@ -2791,9 +2883,10 @@ function setFloor(n,car=null){
  if(running&&!jumpingOut&&!onStairs(p))say('已到 '+n+' 楼')
 }
 const start232={point:new V(.018,0,-7.333),yaw:Math.PI,pitch:-.077};
-function reset(){if(started){kickStart=null;soloPitch.leave(1)}spinView=0;leaveWater();if(room.local)endPractice();if(carried)putBack(carried);dunk=null;follow=0;leaveTennis();jumpingOut=false;playerHeight=1.52;setFloor(2);p.copy(start232.point);yaw=start232.yaw;pitch=start232.pitch;vy=0;ground=true;for(let b of [...blocks])if(body(p).intersectsBox(b)){S.remove(b.obj);walls.splice(walls.indexOf(b),1);blocks.splice(blocks.indexOf(b),1)}}beginHunt()
+function reset(){flying=layup=null;$('turnShade').style.opacity=0;if(started){kickStart=null;soloPitch.leave(1)}spinView=0;leaveWater();if(room.local)endPractice();if(carried)putBack(carried);dunk=null;follow=0;leaveTennis();jumpingOut=false;playerHeight=1.52;setFloor(2);p.copy(start232.point);yaw=start232.yaw;pitch=start232.pitch;vy=0;ground=true;for(let b of [...blocks])if(body(p).intersectsBox(b)){S.remove(b.obj);walls.splice(walls.indexOf(b),1);blocks.splice(blocks.indexOf(b),1)}}beginHunt()
 const instructions='自由探索宿舍与球场，或挑战 232 密钥。'
 function front(){
+ closeTravel()
  if(started){soloPitch.leave(1);kickStart=null}
  if(room.local)endPractice()
  $('multi').hidden=false;$('roomHud').hidden=true
@@ -2835,11 +2928,14 @@ $('home').onclick=front
 front()
 
 </script><script src="online.js"></script><script src="shared.js"></script><script>
-document.onpointerlockchange=()=>{if(!document.pointerLockElement)pause()}
+document.onpointerlockchange=()=>{if(!document.pointerLockElement&&!(explore&&pin!==null))pause()}
 onblur=()=>{if(running){document.exitPointerLock();pause()}}
 onkeydown=e=>{if(!running||huntKeys(e))return;keys[e.code]=true;if(e.repeat)return;
 if(e.code==='CapsLock'){e.preventDefault();return}
-if(e.code=='Escape'){document.exitPointerLock();pause()}
+if(e.code=='Escape'){document.exitPointerLock();pause();return}
+if(layup||trick?.spin)return
+if(e.code==='KeyZ')return toggleFlight()
+if(flying&&e.code!=='KeyR')return
 let car=inside()
 if(car&&/^[1-9]$/.test(e.key)){choose(car,+e.key);return}
 if(pitchKey(e.code))return
@@ -2864,7 +2960,7 @@ if(e.code==='KeyQ'&&!trick&&carried&&ground&&chargeStart===null){dribbleSide*=-1
 if(e.code==='KeyE'&&onCourt()){focus=null;ballAim();focus?.act();return}
 if(e.code=='KeyR'){if(match.won){stopTrick();reset()}else say('挑战中按 Esc 可重新开局')};if(e.code=='KeyL')lights();if(e.code=='KeyE'&&focus&&!focus.done)focus.act();if(!swimmer.active&&e.code=='Space'&&playerHeight>1.5&&ground&&!inside()&&!onStairs(p)){takeoff.copy(momentum);jumpingOut=balconyJump();vy=jumpingOut?6.18:4.65;ground=false}if('1234'.includes(e.key))hot(+e.key-1)}
 onkeyup=e=>{keys[e.code]=false;if(e.code==='Tab')$('log').hidden=true};
-onmousemove=e=>{if(running&&!warp&&pin===null&&!((room.joined||room.local)&&duelBusy())&&(document.pointerLockElement||drag||freeHang())){yaw-=e.movementX*.0026;pitch-=e.movementY*.0026;if(drag)drag.moved=true}}
+onmousemove=e=>{if(running&&!layup&&!warp&&pin===null&&!((room.joined||room.local)&&duelBusy())&&(document.pointerLockElement||drag||freeHang())){yaw-=e.movementX*.0026;pitch-=e.movementY*.0026;if(drag)drag.moved=true}}
 onwheel=e=>{if(running)hot(slot+Math.sign(e.deltaY))}
 oncontextmenu=e=>e.preventDefault();
 const ray=new T.Raycaster(),ghost=new T.LineSegments(new T.EdgesGeometry(geo),new T.LineBasicMaterial({color:0xffdd77}));S.add(ghost);ghost.scale.setScalar(.304);
@@ -2894,7 +2990,7 @@ let b=new T.Box3().setFromCenterAndSize(q,new V(.299,.299,.299));
 if(Math.abs(q.x)>2||q.z< -2.9||q.z>2.85||q.y>3.1||b.intersectsBox(body(p))||walls.some(w=>w.intersectsBox(b))||targets.some(t=>!t.done&&b.distanceToPoint(t.pos)<.16))return say('这里放不下，试试对准地板或方块边缘');
 b.level=level;b.obj=mesh(S,...q.toArray(),.298,.298,.298,colors[slot]);walls.push(b);blocks.push(b)}
 onmousedown=e=>{
- if(!running||dunk||(room.joined||room.local)&&duelBusy())return
+ if(!running||pin!==null||dunk||flying||layup||trick?.spin||(room.joined||room.local)&&duelBusy())return
  if(e.button===0&&pitchDown())return
  if(e.button===0&&trySwipe())return
  if(trick&&e.button===0)stopTrick()
@@ -2927,8 +3023,8 @@ function inPool(){
 }
 function poolEdge(){
  const {left,right,far,near}=basin
- return [[p.x-left,left-.97,p.z],[right-p.x,right+1.24,p.z],
-  [p.z-far,p.x,far-.97],[near-p.z,p.x,near+.97]].sort((a,b)=>a[0]-b[0])[0]
+ return [[p.x-left,left-.97,p.z],[right-p.x,right+.97,p.z],
+  [p.z-far,p.x,far-1.26],[near-p.z,p.x,near+.97]].sort((a,b)=>a[0]-b[0])[0]
 }
 function leaveWater(){
  $('help').textContent=landHelp
@@ -2993,11 +3089,44 @@ function swimFrame(){
   wrists[i](end,tip,0,0,{shoulder:new V(side*.215,-.27,.04),elbow:new V(side*(.3+.18*sweep),-.31,-.2)})
  }
 }
+function flightBlocked(){
+ return !explore||myDuel()||duelBusy()||pitchState()?.teams[pitchId()]||tennis.bat||tennis.ball||carried||layup||dunk
+}
+function toggleFlight(){
+ if(flying){
+  const home=flying;flying=null
+  const foot=new V(p.x,0,p.z),box=body(foot,1.52)
+  const field=p.x>=46&&p.x<141&&p.z> -62&&p.z<39
+  if(!(field||onCourt()||onTennis())||inPool()||walls.some(w=>w.intersectsBox(box))){
+   if(home.level!==level)setFloor(home.level)
+   p.copy(home.point);say('下方不适合降落，已返回起飞点')
+  }else{p.y=0;say('已降落')}
+  ground=true;vy=0;keys={};return
+ }
+ if(flightBlocked())return say('仅限自由探索 · 请先退出比赛并放下球具')
+ if(!ground||swimmer.active||inside()||onStairs(p)||p.y>.02)return say('请到平地起飞')
+ flying={point:p.clone(),level}
+ if(level!==1){p.y+=(level-1)*rise;setFloor(1)}
+ playerHeight=1.52;ground=false;vy=0;momentum.set(0,0,0);takeoff.set(0,0,0)
+ focus=null;ghost.visible=false;$('tip').textContent=''
+ say('飞行 · 空格上升，Shift 下降，Z 降落')
+}
+function flyStep(dt){
+ if(flightBlocked())return toggleFlight()
+ const k=code=>Number(!!keys[code]),speed=keys.CapsLock?19:9
+ yaw+=(k('ArrowLeft')-k('ArrowRight'))*dt*2
+ pitch=T.MathUtils.clamp(pitch+(k('ArrowUp')-k('ArrowDown'))*dt*1.6,-1.53,1.53)
+ const dir=new V(k('KeyD')-k('KeyA'),k('Space')-Math.max(k('ShiftLeft'),k('ShiftRight')),k('KeyS')-k('KeyW'))
+ p.addScaledVector(dir.normalize().applyAxisAngle(new V(0,1,0),yaw),dt*speed)
+ p.x=T.MathUtils.clamp(p.x,-32,141);p.z=T.MathUtils.clamp(p.z,-62,39);p.y=T.MathUtils.clamp(p.y,.25,35)
+}
 function step(dt){if(warp||pin!==null)return;
+ if(flying)return flyStep(dt)
  if((room.joined||room.local)&&duelBusy())return moveRound()
  if(myDuel()?.ft){
   yaw+=((+!!keys.ArrowLeft)-(+!!keys.ArrowRight))*dt*2;pitch=T.MathUtils.clamp(pitch,-1.53,1.53);return
  }
+ if(layup)return layupStep(dt)
  if(dunk)return moveDunk(dt)
  if(swimStep(dt))return
  if(jumpingOut){
@@ -3013,7 +3142,8 @@ function step(dt){if(warp||pin!==null)return;
  }
  const duck=keys.ShiftLeft||keys.ShiftRight
  const desired=duck?Math.max(.95,playerHeight-dt*3.8):Math.min(1.52,playerHeight+dt*3.8)
- if(desired<=playerHeight||!walls.some(w=>w.intersectsBox(body(p,desired))))playerHeight=desired;
+ if(desired<=playerHeight)playerHeight=desired
+ else{const taller=body(p,desired);if(!walls.some(w=>w.intersectsBox(taller)))playerHeight=desired}
 let key=k=>+!!keys[k];yaw+=(key('ArrowLeft')-key('ArrowRight'))*dt*2;pitch=T.MathUtils.clamp(pitch+(key('ArrowUp')-key('ArrowDown'))*dt*1.6,-1.53,1.53)
 const car=inside()
 if(car&&(car.phase==='ride'||car.phase==='closing')){momentum.set(0,0,0);return}
@@ -3042,9 +3172,20 @@ if(ground||!onCourt()){
 }else if(takeoff.length()<.1)momentum.copy(desiredVelocity)
 const v=momentum.clone().multiplyScalar(dt)
 for(let k of ['x','z']){
+ if(!v[k])continue
  const before=onStairs(p),old=p[k];p[k]+=v[k];let after=onStairs(p)
  let b=body(p)
- if(walls.some(w=>w.intersectsBox(b))||!traverse(before,after)){p[k]=old;momentum[k]=0;continue}
+ if(walls.some(w=>w.intersectsBox(b))){
+  // Slide along fencing at a stable clearance, even with variable frame times.
+  p[k]=old
+  if(!before&&!after&&level===1&&p.x>11){
+   let limit=old+v[k]
+   for(const w of walls)if(w.intersectsBox(b))limit=v[k]>0?Math.min(limit,w.min[k]-.1551):Math.max(limit,w.max[k]+.1551)
+   if((limit-old)*v[k]>0)p[k]=limit
+  }
+  momentum[k]=0;continue
+ }
+ if(!traverse(before,after)){p[k]=old;momentum[k]=0;continue}
  if(after||before){p.y=after?after.y:0;vy=0;ground=true}
 }
 if(onStairs(p))return;
@@ -3147,10 +3288,10 @@ function updateEye(dt){
 function draw(now){let frameTime=(now-prev)/1000,dt=Math.min(.05,frameTime),t=now*.001;prev=now;
 hand.visible=running;if(running)floatCrystal(t)
 if(running){animateDoors(dt);moveCars(dt);entrances(dt);for(let i=0;i<3;i++)step(dt/3);tickTrick(dt);updateEye(dt);
-let status=playerHeight<1.51?'▼ 下蹲':keys.CapsLock?'» 加速中':'';
+let status=flying?'空格上升 / Shift 下降':playerHeight<1.51?'▼ 下蹲':keys.CapsLock?'» 加速中':'';
 if($('stance').textContent!==status)$('stance').textContent=status;const dip=trick?Math.sin(Math.PI*trick.u)**2:0
 if(trick&&!trick.spin)C.position.y-=dip*.19
-spinCamera(dt);C.updateMatrixWorld();aim();sports(Math.min(.12,frameTime));swimFrame();footballFrame(dt,t);huntTick(Math.min(.3,frameTime),t)}
+spinCamera(dt);C.updateMatrixWorld();if(!flying)aim();sports(Math.min(.12,frameTime));swimFrame();footballFrame(dt,t);huntTick(Math.min(.3,frameTime),t)}
 else {arms.visible=arcPreview.visible=palmBall.visible=bat.visible=serveBall.visible=gripArm.visible=tossArm.visible=false;spirit.visible=ownerTag.visible=spiritTag.visible=false;if(level===2&&!match.lost){C.position.copy(start232.point);C.position.y+=1.44;C.rotation.set(start232.pitch,start232.yaw,0,"YXZ")}ghost.visible=false}
 parts.forEach((g,i)=>g.rotation.set(0,.11*Math.sin(t+i),-.16+.045*Math.sin(t*2+i)));
 stars.forEach(({g,y})=>{g.rotation.y=running?t*1.6:-.4;g.visible=running&&!targets[3+stars.findIndex(a=>a.g===g)].done;g.position.y=y+.052*Math.sin(t*2.6)});

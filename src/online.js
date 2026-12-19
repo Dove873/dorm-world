@@ -76,9 +76,9 @@ function sendPose(){
  if(!room.local&&(!room.joined||room.ws?.readyState!==1||room.ws.bufferedAmount>4096))return
  // Keep the avatar facing the rim while the local camera moves independently.
  const heading=freeHang()?(dunk.h.s===1?Math.PI:0):yaw+spinAngle()
- const action=!running?4:swimmer.active?11:dunk?(dunk.hand?(dunk.hand===1?8:7):2):trick?(trick.spin?9:10):carried?chargeStart!==null?5:1:tennis.bat?3:follow?6:0
+ const action=flying?12:!running?4:swimmer.active?11:dunk?(dunk.hand?(dunk.hand===1?8:7):2):layup&&!layup.released?5:trick?(trick.spin?9:10):carried?chargeStart!==null?5:1:tennis.bat?3:follow?6:0
  const phase=swimmer.active?swimmer.phase:dunk?Math.min(1,dunk.time/dunk.duration):trick?(trick.u*.998+(trick.from>0?1:0))/2:
-  action===1?(Math.min(.998,dribble)+(dribbleSide>0?1:0))/2:power()
+  layup?Math.min(1,layup.u*2):action===1?(Math.min(.998,dribble)+(dribbleSide>0?1:0))/2:power()
  const pose=[level,p.x,p.y,p.z,heading%(Math.PI*2),playerHeight,action,phase].map(n=>Math.round(n*1000)/1000)
  if(running&&pushing&&myDuel()&&!carried)pose.push(pushing)
  const str=JSON.stringify(pose)

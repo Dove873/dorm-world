@@ -82,7 +82,8 @@ export class Room {
   if(typeof a[0]==='string')return this.world.action(player.id,a)
   if((a.length!==8&&(a.length!==9||![1,2].includes(a[8])))||!a.every(Number.isFinite))return
   const [floor,x,y,z,yaw,height,action,power]=a
-  if(!Number.isInteger(floor)||floor<1||floor>9||Math.abs(x)>160||y< -5||y>40||Math.abs(z)>110||Math.abs(yaw)>7||height<.8||height>1.6||!Number.isInteger(action)||action<0||action>11||power<0||power>1)return
+  if(!Number.isInteger(floor)||floor<1||floor>9||Math.abs(x)>160||y< -5||y>40||Math.abs(z)>110||Math.abs(yaw)>7||height<.8||height>1.6||!Number.isInteger(action)||action<0||action>12||power<0||power>1)return
+  if(action===12&&(floor!==1||!this.world.canFly(player.id)))return
   player.state=a
   this.world.pose(player.id,a)
   this.broadcast({type:'move',id:player.id,state:a},ws)

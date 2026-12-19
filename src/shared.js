@@ -263,7 +263,7 @@ function beginRound(d){
  pushing=0;swipeAt=-1000;spinReady=0
  roundMove={push:d.push,start:performance.now(),from:p.clone(),to:new V(h.x,0,h.z-h.s*(d.ft?(attack?4.225:8):attack?6.81:4.7)),
   yaw,pitch,turn:Math.atan2(Math.sin(face-yaw),Math.cos(face-yaw)),attack}
- stopTrick();dunk=null;follow=0;chargeStart=null;room.releasing=false
+ stopTrick();layup=flying=null;dunk=null;follow=0;chargeStart=null;room.releasing=false
  momentum.set(0,0,0);takeoff.set(0,0,0);keys={};vy=0;ground=true
 }
 function moveRound(){
@@ -397,7 +397,7 @@ mesh(boot,0,-.061,-.058,.14,.018,.25,ivory)
 let kickStart=null,bootTime=0
 const pitchState=()=>room.joined?room.world?.football:soloPitch.state
 function pitchId(){return room.joined?room.id:1}
-function onPitch(){return Football.inside([level,p.x,p.y,p.z])}
+function onPitch(){return !flying&&Football.inside([level,p.x,p.y,p.z])}
 function pitchAction(i,power=0){
  if(room.joined)return command('football',i,power)
  soloPitch.players.set(1,[level,p.x,p.y,p.z,yaw])
@@ -439,7 +439,7 @@ function kickPose(m,f){
 function footballFrame(dt,t){
  const here=onPitch(),id=pitchId()
  if(!room.joined){
-  if(!here)soloPitch.leave(1)
+  if(!here){if(soloPitch.state.teams[1])soloPitch.leave(1)}
   else{
    soloPitch.players.set(1,[level,p.x,p.y,p.z,yaw])
    soloPitch.tick(dt)
@@ -452,20 +452,21 @@ function footballFrame(dt,t){
  if(!f)return
  if(b.g.visible){
   const a=f.bot
-  b.to.set(a[1],0,a[3])
+  const [bx,bz]=Football.world(a[1],a[3]);b.to.set(bx,0,bz)
   const moving=b.g.position.distanceToSquared(b.to)>.002
   b.g.position.lerp(b.to,b.g.position.distanceTo(b.to)>4?1:1-Math.exp(-20*dt))
-  b.tag.quaternion.copy(C.quaternion);b.body.rotation.y=a[4]
+  b.tag.quaternion.copy(C.quaternion);b.body.rotation.y=a[4]+Math.PI/2
   b.limbs.forEach((limb,i)=>limb.rotation.x=moving&&!f.lock?.62*Math.sin(t*11)*[1,-1,-1,1][i]:0)
   kickPose(b,f)
  }
+ const [fx,fz]=Football.world(f.q[0],f.q[2])
  if(matchBall.visible){
-  const q=new V(...f.q)
+  const q=new V(fx,f.q[1],fz)
   if(f.owner===id&&here&&!f.lock){
    const reach=1.16+.1*Math.sin(t*10)
    q.set(p.x-Math.sin(yaw)*reach,.12,p.z-Math.cos(yaw)*reach)
-   q.x=T.MathUtils.clamp(q.x,pitchX-pitchEnd+.14,pitchX+pitchEnd-.14)
-   q.z=T.MathUtils.clamp(q.z,pitchZ-13.86,pitchZ+13.86)
+   q.x=T.MathUtils.clamp(q.x,Football.center.x-13.86,Football.center.x+13.86)
+   q.z=T.MathUtils.clamp(q.z,Football.center.z-pitchEnd+.14,Football.center.z+pitchEnd-.14)
   }
   const dist=matchBall.position.distanceTo(q)
   const old=matchBall.position.clone()
@@ -489,8 +490,8 @@ function footballFrame(dt,t){
   boot.rotation.x=1.21*k;boot.rotation.z=-.22*k
  }
  if(kickStart!==null){$('sweet').hidden=true;$('power').style.width=pitchPower()*100+'%';$('power').style.background='#7deac7'}
- const dx=f.q[0]-p.x,dz=f.q[2]-p.z
- const target=f.owner===id?[pitchX+team*pitchEnd-p.x,pitchZ-p.z]:[dx,dz]
+ const dx=fx-p.x,dz=fz-p.z
+ const target=f.owner===id?[Football.center.x-p.x,Football.center.z-team*pitchEnd-p.z]:[dx,dz]
  const angle=Math.atan2(-target[0],-target[1])-yaw
  const arrow=['↑','↖','←','↙','↓','↘','→','↗'][((Math.round(angle*4/Math.PI)%8)+8)%8]
  const hint=f.owner===id?'攻'+(team>0?'橙':'蓝')+'门 '+arrow+' · 左键短传 / 蓄力射门':

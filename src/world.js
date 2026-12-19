@@ -9,7 +9,7 @@ const threshold=(c,x,z)=>Math.abs(x+17.83)<.26&&Math.abs(z-c.z)<.97
 const inBB=(x,z)=>x>=11.85&&x<=46&&z>=-59&&z<=5.1
 const side=x=>x<23?0:1
 function courtAt(a){
- if(!a||a[0]!==1)return -1
+ if(!a||a[0]!==1||a[6]===12)return -1
  return hoops.findIndex((h,i)=>i%2===0&&Math.abs(a[1]-h.x)<=8&&Math.abs(a[3]-h.z-12.425)<=15)
 }
 const Pitch=physics.Football||Football
@@ -196,6 +196,10 @@ return class World{
    }
   }
  }
+ canFly(id){
+  const d=this.data
+  return !d.duel?.ids.includes(id)&&!d.football.teams[id]&&!d.courts.some(c=>id in c.teams)&&!d.balls.some(b=>b.owner===id)
+ }
  pose(id,a){
   this.players.set(id,a)
   if(!Pitch.inside(a))this.football.leave(id)
@@ -214,7 +218,7 @@ return class World{
  }
  action(id,[op,i,...args]){
   const a=this.players.get(id)
-  if(!a||!Number.isInteger(i)||!args.every(Number.isFinite))return
+  if(!a||a[6]===12||!Number.isInteger(i)||!args.every(Number.isFinite))return
   const [floor,x,y,z,yaw]=a,pos=[x,y,z]
   const {doors,cars,balls,courts}=this.data
   if(op==='light'){this.data.night=i===1;return this.emit()}

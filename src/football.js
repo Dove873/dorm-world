@@ -1,7 +1,17 @@
 // Shared by the browser's solo game and the room server.
 class Football{
  static field={x:84,z:9,end:24,width:14,half:2.5}
- static inside(a,margin=2){
+ // Keep the simulation in pitch coordinates, rotate at the world boundary.
+ static center={x:108,z:-4}
+ static world(x,z){
+  return [this.center.x+z-this.field.z,this.center.z-x+this.field.x]
+ }
+ static local(a){
+  if(!a)return
+  return [a[0],this.field.x+this.center.z-a[3],a[2],this.field.z+a[1]-this.center.x,a[4]-Math.PI/2]
+ }
+ static inside(a){return this.insideLocal(this.local(a))}
+ static insideLocal(a,margin=2){
   const {x,z,end,width}=Football.field
   return a?.[0]===1&&Math.abs(a[1]-x)<=end+margin&&Math.abs(a[3]-z)<=width+margin
  }
@@ -16,7 +26,7 @@ class Football{
   this.time=0;this.delay=0;this.last=0
  }
  get active(){return !!Object.keys(this.state.teams).length&&!this.state.winner}
- player(id){return id===6?this.state.bot:this.players.get(id)}
+ player(id){return id===6?this.state.bot:Football.local(this.players.get(id))}
  leave(id){
   const f=this.state
   if(!f.teams[id])return
@@ -42,7 +52,7 @@ class Football{
  action(id,op,power=0){
   const f=this.state,a=this.player(id),{x,z}=Football.field
   if(op==='exit')return this.leave(id)
-  if(!Football.inside(a)||f.lock||!Number.isFinite(power))return
+  if(!Football.insideLocal(a)||f.lock||!Number.isFinite(power))return
   if(op==='cpu'||op==='join'){
    if(f.bot||f.winner||op==='cpu'&&Object.keys(f.teams).some(n=>Number(n)!==id))return
    if(op==='cpu'){

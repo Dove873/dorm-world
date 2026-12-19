@@ -144,9 +144,10 @@ console.log('Push, blocking, defensive footwork OK')
 const pitch=new World(()=>{})
 const field=pitch.data.football
 const football=(id,op,q=0)=>pitch.action(id,['football',op,q])
-const locate=(id,x,z=9)=>pitch.pose(id,[1,x,0,z,id===1?-Math.PI/2:Math.PI/2,1.52,0,0])
+const locate=(id,x,z=9)=>pitch.pose(id,[1,108+z-9,0,80-x,id===1?0:Math.PI,1.52,0,0])
 const runPitch=n=>{for(let i=0;i<n;i++)pitch.tick(.05)}
 for(let i=1;i<=2;i++){pitch.join(i);locate(i,i===1?83.2:86);football(i,0)}
+assert.equal(pitch.canFly(1),false)
 runPitch(12)
 assert.equal(field.owner,1)
 assert.deepEqual(field.teams,{1:1,2:-1})
@@ -171,9 +172,11 @@ football(1,2);football(1,1)
 assert(field.bot)
 runPitch(50)
 assert.equal(field.owner,6)
-runPitch(110)
+const originalRandom=Math.random
+try{Math.random=()=>.5;runPitch(110)}finally{Math.random=originalRandom}
 assert.equal(field.score[1],1)
 locate(1,43)
+assert.equal(pitch.canFly(1),true)
 assert.equal(field.bot,null)
 assert(!pitch.football.active)
 console.log('Football teams, steals, shots, restart, win, AI and exit OK')
