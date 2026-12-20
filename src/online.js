@@ -91,8 +91,10 @@ function sendPose(){
  if(room.joined&&running&&onCourt()&&arms.visible&&armSamples.every(Boolean)&&armSamples.length===2){
   if(pose.length===8)pose.push(0)
   const unturn=new T.Quaternion().setFromAxisAngle(new V(0,1,0),-heading)
+  // Rotate camera-local joints with the avatar even when the view skips the pivot.
+  const armRotation=trick?.spin?new T.Quaternion().setFromEuler(new T.Euler(pitch,heading,0,'YXZ')):C.quaternion
   for(const q of [palmBall.visible?palmBall.position:new V(),...armSamples.flat()]){
-   const local=q.clone().applyQuaternion(C.quaternion).add(C.position).sub(p).applyQuaternion(unturn)
+   const local=q.clone().applyQuaternion(armRotation).add(C.position).sub(p).applyQuaternion(unturn)
    pose.push(...local.toArray().map(n=>Math.round(n*1000)))
   }
  }

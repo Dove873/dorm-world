@@ -189,7 +189,7 @@ const book=[
 ['游戏模式','游戏模式 · 熄灯之前','寻找旋涡门|在 2–9 楼寻找旋涡门，按 E 穿越。等待的 3 秒内无法移动，先确认死神离你够远。','推算密钥|按住 Tab 查看穿越记录，推算本局 232 寝室的三位密钥。','逃回 232|回到二楼，在 232 门前按 E 输入密钥，回车确认，进门才算成功。'],
 ['游戏模式','多人联机 · 2–4 人','创建房间|输入昵称，创建房间，复制邀请链接发给同学，再进入 T3 大厅。','加入同学|打开邀请链接或输入 8 位房间码。坐电梯时先等大家进来，再由一人选层。','结束联机|按 Esc 可复制邀请链接或离开房间。最后一人离开时房间关闭。'],
 ['场景玩法','T3 宿舍楼','楼层之间|对准电梯按钮按 E 呼梯，进轿厢后按数字键选层。也可以沿楼梯走到半层平台再转弯。','二楼传送门|探索或联机时，在 233 旁按 E，点击场地图或按 B、T、F。去寝室则输入三位房号并回车。','一楼出口|经过闸机从正门出楼，沿灰路前往球场。正门直走到 T2 林荫道，外卖架旁出口通往兴安商业城。'],
-['场景玩法','篮球场 · 持球进攻','投篮与传球|按 E 捡球。短按左键传球，长按看虚线轨迹，蓄力进入绿色区松手。','过人上篮|Q 换手，X 胯下。按住 W+A 再按 D 逆时针转身，按住 W+D 再按 A 顺时针转身。转完面向篮筐，按住 W 继续突破。近框转身后自动上篮。','上篮与扣篮|篮下空格起跳后点左键。瞄框或沿底线挑篮，瞄左右板打板。按 CapsLock 冲刺起跳可扣篮，长按左键挂筐。','basket.jpg'],
+['场景玩法','篮球场 · 持球进攻','投篮与传球|按 E 捡球。短按左键传球，长按看虚线轨迹，蓄力进入绿色区松手。','过人上篮|Q 换手，X 胯下。按住 W+A 再按 D 逆时针转身，按住 W+D 再按 A 顺时针转身。转完面向篮筐，按住 W 继续突破。近框转身时提前收球起跳。','上篮与扣篮|篮下空格起跳后点左键。瞄框或沿底线挑篮，瞄左右板打板。按 CapsLock 冲刺起跳可扣篮，长按左键挂筐。','basket.jpg'],
 ['场景玩法','篮球场 · 单挑与防守','发起单挑|按 H 挑战阿橙，或对准同场同学按 G 邀请。Y 接受，N 拒绝或退出。先得 11 分获胜，进球换发。','防守时机|球接近地面时按左键抢断，空格起跳封盖，E 抢篮板。贴防时横移，避免一直向前顶人。','犯规处罚|推人或阻挡由进攻方重新开球。打手罚两球，每次按住左键蓄力，在绿区松手。','basket.jpg'],
 ['场景玩法','网球场 · 底线对打','准备|走到底线附近，按 E 拿拍，再按 E 拿球。单人可以和人机练习。','发球与接球|面向球网按左键发球。看准来球，移动到球旁再按左键挥拍。','联机对打|同学在同一片场地另一端拿拍。得分方获得下一次发球权，离开场地退出。','tennis.jpg'],
 ['场景玩法','足球场 · 三球决胜','加入比赛|按 E 加入自由赛，联机自动分队。空场按 H 挑战人机阿锋。','带球与射门|靠近足球自动带球。鼠标瞄准，轻点左键传球，按住蓄力后松开射门。蓝方攻橙门。','抢断与开球|靠近并面向球按左键抢断。进球后中圈开球，先入 3 球获胜。按 N 退出。','football.jpg'],
@@ -2740,7 +2740,7 @@ const trickLegs=[-1,1].map(side=>({
 function startTrick(spin,dir=keys.KeyA?1:keys.KeyD?-1:dribbleSide){
  if(!carried||!ground||trick||dunk||chargeStart!==null||!onCourt())return
  if(spin&&performance.now()<spinReady)return
- if(spin)spinReady=performance.now()+960
+ if(spin)spinReady=performance.now()+860
  const rim=spin&&spinTarget()
  trick={rim,spin,from:spin?dir:dribbleSide,dir,time:0,u:0,heading:yaw,beat:spin&&contactSpeed()<.91}
  if(spin){
@@ -2753,7 +2753,9 @@ function startTrick(spin,dir=keys.KeyA?1:keys.KeyD?-1:dribbleSide){
   const exit=trick.route(1)
   const bearing=rimTurn(trick,exit)
   trick.turn+=wrapTurn(bearing-trick.turn)
-  trick.duration=.94+.32*smoothRange(Math.abs(trick.turn),Math.PI*1.25,Math.PI*2)
+  // The avatar pivots fully. The view takes the shortest path to the exit.
+  trick.view=wrapTurn(bearing)
+  trick.duration=.68+.31*smoothRange(Math.abs(trick.view),.92,Math.PI)
  }
 }
 // Resolve the exit against the basket, independently of the camera's plant angle.
@@ -2795,12 +2797,16 @@ function spinTarget(){
 function wrapTurn(a){return Math.atan2(Math.sin(a),Math.cos(a))}
 function stopTrick(){
  if(trick){
-  if(trick.spin)yaw=trick.heading+spinAngle()
+  if(trick.spin){
+   yaw=trick.heading+viewTurn()
+   if(p.y>0)ground=false
+  }
   dribbleSide=trick.u>=.5?-trick.from:trick.from
   handOffset=dribbleSide;dribble=.5
  }
  trick=null;legsView.visible=false
 }
+const gatherStart=.64,finishPhase=.18,layupDuration=1.06
 function tickTrick(dt){
  if(!trick)return
  trick.time+=dt;trick.u=Math.min(1,trick.time/(trick.duration||.56))
@@ -2809,11 +2815,25 @@ function tickTrick(dt){
   const exit=trick.route(1).sub(trick.route(trick.travel||0)).add(p)
   const bearing=rimTurn(trick,exit)
   trick.turn+=wrapTurn(bearing-trick.turn)
+  trick.view+=wrapTurn(bearing-trick.view)
+  // Gather on the last step. Predict the actual exit including wall sliding.
+  if(trick.u>=gatherStart&&canFinish(trick.rim,exit)){
+   const a=trick.finish??=makeLayup(trick.rim,exit,trick.heading+trick.view)
+   // Match both height and upward speed to the next layup frame.
+   const fraction=(trick.u-gatherStart)/(1-gatherStart)
+   const exponent=trick.duration*(1-gatherStart)/(layupDuration*finishPhase)
+   a.u=finishPhase*fraction**exponent
+   p.y=layupHeight(a)
+   trackRim(a,exit)
+  }
  }
  if(trick.u===1){
-  const {spin,rim}=trick
+  const {spin,rim,finish,time,duration}=trick
   stopTrick()
-  if(spin&&carried)beginLayup(rim)
+  if(spin&&carried&&canFinish(rim,p)){
+   beginLayup(rim,finish)
+   if(time>duration)layupStep(time-duration)
+  }
  }
 }
 function rimTurn({rim,heading},at=p){
@@ -2828,18 +2848,25 @@ function spinAngle(){
  const eased=u<ramp?u*u/(2*ramp):u>1-ramp?1-ramp-(1-u)**2/(2*ramp):u-ramp/2
  return turn*eased/(1-ramp)
 }
+function viewTurn(){
+ if(!trick?.spin)return 0
+ const {u,view,dir}=trick
+ // Keep the horizon level. Hint at the pivot only when the rim is already ahead.
+ const cue=motionPreference.matches?0:-dir*.078*(1-smoothRange(Math.abs(view),.01,.15))
+ return view*smoothRange(u,0,1)+cue*Math.sin(Math.PI*u)**2
+}
 function spinCamera(){
- const angle=spinAngle()
- if(angle||spinView)$('turnShade').style.opacity=trick?.spin ? .68*Math.sin(trick.u*Math.PI)**2 : 0
+ const angle=viewTurn()
+ if(angle||spinView)$('turnShade').style.opacity=trick?.spin&&!motionPreference.matches ? .42*Math.sin(trick.u*Math.PI)**2 : 0
  spinView=angle
  C.rotation.set(pitch,yaw+angle,0,'YXZ')
 }
 // Decide from the unassisted crosshair before the finishing camera moves.
-function bankAim(h){
- const dx=h.x-p.x,dz=h.z-p.z,depth=dz*h.s
+function bankAim(h,at,heading){
+ const dx=h.x-at.x,dz=h.z-at.z,depth=dz*h.s
  const angle=Math.atan2(Math.max(0,depth),Math.abs(dx))
  if(angle<=Math.PI/15)return 0 // baseline, including 0 degrees
- const fx=-Math.sin(yaw),fz=-Math.cos(yaw),eye=p.y+playerHeight-.08
+ const fx=-Math.sin(heading),fz=-Math.cos(heading),eye=at.y+playerHeight-.08
  const along=dx*fx+dz*fz
  const miss=Math.hypot(dx*fz-dz*fx,eye+along*Math.tan(pitch)-rimY)
  if(along>0&&miss<=.32)return 0
@@ -2849,19 +2876,26 @@ function bankAim(h){
   if(Math.abs(x)>.235&&Math.abs(x)<=.93&&y>=2.6&&y<=3.72)return Math.sign(-x*h.s)
  }
  // Without an explicit target use the glass for diagonal approaches.
- return angle<Math.PI*.36?Math.sign(-h.s*(p.x-h.x)):0
+ return angle<Math.PI*.36?Math.sign(-h.s*(at.x-h.x)):0
 }
 function finishHint(h){
  if(!h)return ''
  const sprint=ground?sprintingWithBall():sprintJump
- const kind=sprint?'扣篮':bankAim(h)?'打板上篮':'挑篮'
+ const kind=sprint?'扣篮':bankAim(h,p,yaw)?'打板上篮':'挑篮'
  return (ground?'空格起跳 → ':'')+'左键'+kind+(sprint?' · 按住挂筐':' · CapsLock 助跑可扣篮')
 }
-function beginLayup(h){
- if(!h||Math.hypot(h.x-p.x,h.z-p.z)>2.8||(h.z-p.z)*h.s<-.1)return
- const bank=bankAim(h)
- const side=bank||Math.sign((h.x-p.x)*h.s)||dribbleSide
- layup={h,u:0,pitch,side,bank:!!bank,fromY:p.y,heading:yaw,turn:wrapTurn(Math.atan2(p.x-h.x,p.z-h.z)-yaw)}
+function canFinish(h,at){
+ return h&&Math.hypot(h.x-at.x,h.z-at.z)<=2.8&&(h.z-at.z)*h.s>=-.1
+}
+function makeLayup(h,at,heading){
+ const bank=bankAim(h,at,heading)
+ const side=bank||Math.sign((h.x-at.x)*h.s)||dribbleSide
+ return {h,u:0,pitch,side,bank:!!bank,fromY:p.y,heading,turn:wrapTurn(Math.atan2(at.x-h.x,at.z-h.z)-heading)}
+}
+function beginLayup(h,finish){
+ if(!canFinish(h,p))return
+ layup=finish||makeLayup(h,p,yaw)
+ if(finish){layup.heading=yaw;layup.turn=0}
  chargeStart=null
  ground=false;vy=0;momentum.set(0,0,0);takeoff.set(0,0,0)
 }
@@ -2882,16 +2916,23 @@ function layupVelocity(start,h,useGlass){
  const time=up/9.81+Math.sqrt((peak-rimY)/4.905)
  return new V((h.x-start.x)/time,up,(targetZ-start.z)/time)
 }
+function layupHeight(a){
+ const rise=smoothRange(a.u,0,.46)
+ return T.MathUtils.lerp(a.fromY,Math.max(.69,a.fromY+.06),rise)*(1-smoothRange(a.u,.46,.91))
+}
+function trackRim(a,at){
+ const dist=Math.hypot(a.h.x-at.x,a.h.z-at.z),eye=p.y+playerHeight-.08
+ const aim=Math.atan2(rimY+(a.bank?.25:.12)-eye,Math.max(.6,dist))
+ pitch=T.MathUtils.lerp(a.pitch,aim,smoothRange(a.u,0,.42))
+ return {aim,eye}
+}
 function layupStep(dt){
  const a=layup,h=a.h
  if(!carried&&!a.released){layup=null;return}
- a.u=Math.min(1,a.u+dt/1.06)
+ a.u=Math.min(1,a.u+dt/layupDuration)
  yaw=a.heading+a.turn*smoothRange(a.u,0,.43)
- const rise=smoothRange(a.u,0,.46)
- p.y=T.MathUtils.lerp(a.fromY,Math.max(.69,a.fromY+.06),rise)*(1-smoothRange(a.u,.46,.91))
- const dist=Math.hypot(h.x-p.x,h.z-p.z),eye=p.y+playerHeight-.08
- const aim=Math.atan2(rimY+(a.bank?.25:.12)-eye,Math.max(.6,dist))
- pitch=T.MathUtils.lerp(a.pitch,aim,smoothRange(a.u,0,.42))
+ p.y=layupHeight(a)
+ const {aim,eye}=trackRim(a,p)
  if(!a.released&&a.u>=.49){
   a.released=true;a.ball=carried
   const start=scoop(a).applyEuler(new T.Euler(pitch,yaw,0,'YXZ')).add(p)
@@ -2905,15 +2946,20 @@ function layupStep(dt){
  }
  if(a.u===1){layup=null;p.y=0;ground=true;follow=0}
 }
-function layupPose(ball){
- const {side,u}=layup,roll=smoothRange(u,.36,.57),down=smoothRange(u,.63,.94)
- ball.copy(scoop(layup))
+function layupPose(ball,a=layup,blend=1){
+ const {side,u}=a,roll=smoothRange(u,.36,.57),down=smoothRange(u,.63,.94)
+ ball.lerp(scoop(a),blend)
  wrists.forEach((pose,i)=>{
   const sign=i*2-1,main=sign===side
   const wrist=ball.clone().add(main?new V(sign*.02,-.135+.05*roll,.115-.1*roll):new V(sign*.14,-.055,.05))
   wrist.lerp(new V(sign*.39,-.52,-.39),main?down:smoothRange(u,.05,.38))
   const tip=wrist.clone().add(new V(-sign*.02,.021+.069*roll,-.105))
-  pose(wrist,tip,0,0,{shoulder:new V(sign*.22,-.28,.06),elbow:new V(sign*.32,wrist.y-.26,wrist.z*.52),spread:.027})
+  const elbow=new V(sign*.32,wrist.y-.26,wrist.z*.52)
+  if(blend<1){
+   const [prevElbow,prevWrist,prevTip]=armSamples[i]
+   elbow.lerp(prevElbow,1-blend);wrist.lerp(prevWrist,1-blend);tip.lerp(prevTip,1-blend)
+  }
+  pose(wrist,tip,0,0,{shoulder:new V(sign*.22,-.28,.06),elbow,spread:.027})
  })
 }
 function trickBall(pos,spin,from,u){
@@ -2978,7 +3024,11 @@ function basketPose(dt){
  palmBall.rotation.x=(1-lift)*dribble*2*Math.PI
  if(dunk)return dunkPose(dunk,flight,ball)
  if(layup)return layupPose(ball)
- if(trick)return trickPose(ball)
+ if(trick){
+  trickPose(ball)
+  if(trick.finish)layupPose(ball,trick.finish,smoothRange(trick.u,gatherStart,.91))
+  return
+ }
  palmBall.rotation.z=0
  wrists.forEach((pose,i)=>{
   const side=i*2-1
@@ -3236,7 +3286,7 @@ function sports(dt){
    $('power').style.background=green?'#72ffc1':'#ffb347'
    $('action').textContent=chargeStart!==null?(green?'现在松手！':ideal===null?'对准篮筐 · 松手出球':'蓄力到绿色区松手'):finishHint(nearRim())||'Q 换手 · X 胯下 · WA → D ↺ / WD → A ↻ · 左键传球 / 蓄力'
    if(layup)$('action').textContent=layup.bank?'打板上篮':'挑篮'
-   if(trick)$('action').textContent=trick.spin?(trick.dir<0?'↺ 逆时针转身':'↻ 顺时针转身'):'胯下换手'
+   if(trick)$('action').textContent=trick.finish?'收球起跳':trick.spin?(trick.dir<0?'↺ 逆时针转身':'↻ 顺时针转身'):'胯下换手'
    $('sweet').hidden=ideal===null
    $('sweet').style.left=ideal*100+'%'
    $('power').style.width=power()*100+'%'
@@ -3754,7 +3804,7 @@ for(let k of ['x','z']){
  if(!traverse(before,after)){p[k]=old;momentum[k]=0;continue}
  if(after||before){p.y=after?after.y:0;vy=0;ground=true}
 }
-if(onStairs(p))return;
+if(onStairs(p)||trick?.finish)return;
 vy-=12*dt;p.y+=vy*dt;ground=false;if(p.y<=0){p.y=vy=0;ground=true}
 if(p.y>1.74){p.y=1.74;vy=0}
 let playerBox=body(p);for(let w of walls)if(w.intersectsBox(playerBox)){if(vy<0){p.y=w.max.y;ground=true}else p.y=w.min.y-playerHeight-.001;vy=0}
@@ -4110,7 +4160,7 @@ hand.visible=running;if(running)floatCrystal(t)
 if(running){animateDoors(dt);moveCars(dt);entrances(dt);for(let i=0;i<3;i++)step(dt/3);tickTrick(dt);updateEye(dt);
 let status=flying?'空格上升 / Shift 下降':playerHeight<1.51?'▼ 下蹲':keys.CapsLock?'» 加速中':'';
 if($('stance').textContent!==status)$('stance').textContent=status;const dip=trick?Math.sin(Math.PI*trick.u)**2:0
-if(trick)C.position.y-=dip*(trick.spin?.075:.19)
+if(trick&&!trick.spin)C.position.y-=dip*.19
 spinCamera(dt);C.updateMatrixWorld();crystalStep(dt);if(!flying)aim();sports(Math.min(.12,frameTime));swimFrame();footballFrame(dt,t);huntTick(Math.min(.3,frameTime),t)}
 else {arms.visible=arcPreview.visible=palmBall.visible=bat.visible=serveBall.visible=gripArm.visible=tossArm.visible=false;spirit.visible=ownerTag.visible=spiritTag.visible=false;if(level===2&&!match.lost){C.position.copy(start232.point);C.position.y+=1.44;C.rotation.set(start232.pitch,start232.yaw,0,"YXZ")}ghost.visible=false}
 parts.forEach((g,i)=>g.rotation.set(0,.11*Math.sin(t+i),-.16+.045*Math.sin(t*2+i)));
