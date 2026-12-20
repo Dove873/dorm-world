@@ -17,6 +17,7 @@ function removeMate(id){
  room.peers.delete(id)
 }
 function leaveRoom(){
+ casts.slice().forEach(clearCast)
  const ws=room.ws
  if(room.joined){
   roundMove=null;stopTrick();applyLights(room.previousNight);room.releasing=false;extraBall.visible=false;dunk=null;chargeStart=null
@@ -57,7 +58,13 @@ function addMate({id,name,state}){
  const racket=makeRacket(),lime=limeBall()
  racket.rotation.x=-2.32;racket.position.y=-.51;limbs[3].add(racket)
  lime.position.y=-.61;limbs[1].add(lime);lime.visible=racket.visible=false
- const mate={id,racket,lime,g,body,limbs,tag,state:null,to:new V(),name,action:-1}
+ const rig=new T.Group();g.add(rig);rig.visible=false
+ const joints=Array.from({length:9},()=>new V())
+ const links=[]
+ for(const side of [-1,1]){
+  for(const [w,c] of [[.127,shirt],[.093,skinTone],[.077,skinTone],[.054,0xffcc99]])links.push(mesh(rig,0,0,0,w,1,w,c))
+ }
+ const mate={rig,joints,links,id,racket,lime,g,body,limbs,tag,state:null,to:new V(),name,action:-1}
  g.visible=false
  if(id===6)return mate
  room.peers.set(id,mate)
@@ -69,32 +76,41 @@ function setMate(id,state){
  m.to.set(state[1],state[2],state[3])
  if(!m.state||m.state[0]!==state[0]||m.g.position.distanceTo(m.to)>3)m.g.position.copy(m.to)
  m.state=state; m.sampleTime=performance.now()
- const suffix=['',' · 运球',' · 挂筐',' · 网球',' · 暂停',' · 蓄力',' · 出手',' · 左手飞扣',' · 右手飞扣',' · 转身',' · 胯下',' · 游泳'][state[6]]
+ const suffix=['',' · 运球',' · 挂筐',' · 网球',' · 暂停',' · 蓄力',' · 出手',' · 左手飞扣',' · 右手飞扣',' · 转身',' · 胯下',' · 游泳',' · 飞行',' · 挑篮'][state[6]]
  if(m.suffix!==suffix){m.tag.write(m.name+suffix);m.suffix=suffix}
 }
 function sendPose(){
  if(!room.local&&(!room.joined||room.ws?.readyState!==1||room.ws.bufferedAmount>4096))return
  // Keep the avatar facing the rim while the local camera moves independently.
  const heading=freeHang()?(dunk.h.s===1?Math.PI:0):yaw+spinAngle()
- const action=flying?12:!running?4:swimmer.active?11:dunk?(dunk.hand?(dunk.hand===1?8:7):2):layup&&!layup.released?5:trick?(trick.spin?9:10):carried?chargeStart!==null?5:1:tennis.bat?3:follow?6:0
+ const action=flying?12:!running?4:swimmer.active?11:dunk?(dunk.hand?(dunk.hand===1?8:7):2):layup?13:trick?(trick.spin?9:10):carried?chargeStart!==null?5:1:tennis.bat?3:follow?6:0
  const phase=swimmer.active?swimmer.phase:dunk?Math.min(1,dunk.time/dunk.duration):trick?(trick.u*.998+(trick.from>0?1:0))/2:
-  layup?Math.min(1,layup.u*2):action===1?(Math.min(.998,dribble)+(dribbleSide>0?1:0))/2:power()
+  layup?(layup.u*.998+(layup.side>0?1:0))/2:action===1?(Math.min(.998,dribble)+(dribbleSide>0?1:0))/2:power()
  const pose=[level,p.x,p.y,p.z,heading%(Math.PI*2),playerHeight,action,phase].map(n=>Math.round(n*1000)/1000)
  if(running&&pushing&&myDuel()&&!carried)pose.push(pushing)
+ if(room.joined&&running&&onCourt()&&arms.visible&&armSamples.every(Boolean)&&armSamples.length===2){
+  if(pose.length===8)pose.push(0)
+  const unturn=new T.Quaternion().setFromAxisAngle(new V(0,1,0),-heading)
+  for(const q of [palmBall.visible?palmBall.position:new V(),...armSamples.flat()]){
+   const local=q.clone().applyQuaternion(C.quaternion).add(C.position).sub(p).applyQuaternion(unturn)
+   pose.push(...local.toArray().map(n=>Math.round(n*1000)))
+  }
+ }
  const str=JSON.stringify(pose)
  if(room.local)return room.local.pose(1,JSON.parse(str))
  if(str!==room.last){room.ws.send(str);room.last=str}
 }
 function onlineFrame(dt,t){
  if(!room.joined&&!room.local)return
- if(t>=room.next){room.next=t+.085;sendPose()}
+ if(t>=room.next){room.next=t+(arms.visible&&onCourt()?.05:.085);sendPose()}
  for(const m of room.peers.values()){
   const {g,body,tag,state,to}=m
   g.visible=!!state&&state[0]===level
   if(!g.visible)continue
   const moving=g.position.distanceToSquared(to)>.002
   g.position.lerp(to,1-Math.exp(-16*dt))
-  body.rotation.y=state[4];body.scale.y=state[5]/1.52
+  const turn=state[4]-body.rotation.y
+  body.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(state[6]===9?1-Math.exp(-26*dt):1);body.scale.y=state[5]/1.52
   tag.visible=chargeStart===null&&!follow
   tag.position.y=1.92*body.scale.y;tag.quaternion.copy(C.quaternion)
   const swimming=state[6]===11
@@ -103,6 +119,22 @@ function onlineFrame(dt,t){
   body.position.y=swimming?.92:0
   if(swimming)tag.position.y=Math.max(1.98,.48-g.position.y)
   animateMate(m,t,moving)
+  const active=state.length===36
+  m.limbs[1].visible=m.limbs[3].visible=!active
+  if(active){
+   const k=m.rig.visible?1-Math.exp(-35*dt):1
+   m.rig.rotation.y=body.rotation.y
+   m.joints.forEach((v,i)=>v.lerp(new V().fromArray(state,9+i*3).multiplyScalar(.001),k))
+   for(let i=0;i<2;i++){
+    let start=new V((2*i-1)*.245,1.19*body.scale.y,0)
+    for(let j=0;j<4;j++){
+     const end=m.joints[1+i*4+j]
+     bone(m.links[i*4+j],start,end);start=end
+    }
+   }
+  }
+  m.rig.visible=active
+  if(!active&&m.throwUntil>performance.now())m.limbs[3].rotation.x=1.6*Math.sin(Math.PI*(m.throwUntil-performance.now())/410)
   if(room.world?.football)kickPose(m,room.world.football)
  }
 }
@@ -121,6 +153,7 @@ function connectRoom(create){
  ws.onmessage=e=>{
   if(ws!==room.ws)return
   const msg=JSON.parse(e.data)
+  if(msg.type==='gem')return receiveGem(msg)
   if(msg.type==='world')return receiveWorld(msg)
   if(msg.type==='hello'){
    room.world=msg.data

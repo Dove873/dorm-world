@@ -45,6 +45,7 @@ main{max-height:100vh;overflow:auto;padding:20px 12px 22px 0}
 #courtUI{position:absolute;top:max(154px,21%);left:20px;font-size:14px;padding:12px 16px}
 #total{color:#ffcf61;font-size:18px}#action{margin-top:5px}
 #meter{position:relative;margin-top:10px;background:#40516a;border-radius:4px;height:10px;width:240px;overflow:hidden}
+#meter.shot{position:fixed;top:max(72px,13vh);left:50%;transform:translateX(-50%);width:min(340px,60vw);height:16px;border:2px solid #15253a;border-radius:9px;box-shadow:0 0 0 1px #ffffff85,0 3px 10px #07162d88;margin:0}
 #power{background:#ffb347;height:100%}#sweet{position:absolute;top:0;transform:translateX(-50%);width:21%;height:100%;border:2px solid white;background:#63efac8f}
 #menu h1 span{font-size:.65em;color:#96f2dc;letter-spacing:0}
 .credits{width:min(345px,84vw);border-top:1px solid #aed7ff42;padding-top:10px;font-size:14px;color:#f1f6ff;line-height:1.75}
@@ -102,7 +103,7 @@ main{max-height:100vh;overflow:auto;padding:20px 12px 22px 0}
 <button id="defaults">恢复默认</button> <button id="done">完成</button>
 </section>
 
-<footer>W A S D　移动　 /　 鼠标　环顾　 /　 空格　跳跃<br>CapsLock　按住加速　 /　 Shift　按住下蹲<br>E　互动　 /　 1–4 / 滚轮　水晶球换色　 /　 左键拆除 · 右键放置</footer>
+<footer>W A S D　移动　 /　 鼠标　环顾　 /　 空格　跳跃<br>CapsLock　按住加速　 /　 Shift　按住下蹲<br>E　互动　 /　 1–4 / 滚轮　水晶球换色　 /　 C 抛球　 /　 左键拆除 · 右键放置</footer>
 <div class="credits">
 <div><span>制作者</span> Dove</div>
 <div><span>取景地点</span> T3宿舍楼周边</div>
@@ -187,8 +188,8 @@ const book=[
 ['游戏模式','探索模式','走出寝室|用 WASD 移动，鼠标环顾。按 E 互动，L 开关灯，CapsLock 加速，Shift 下蹲。','自由飞行|空手在平地按 Z，空格上升，Shift 下降。再按 Z 在运动区降落，其他位置返回起飞点。','重新出发|按 R 回到起点。按 Esc 暂停，可以调整设置或回到首页。'],
 ['游戏模式','游戏模式 · 熄灯之前','寻找旋涡门|在 2–9 楼寻找旋涡门，按 E 穿越。等待的 3 秒内无法移动，先确认死神离你够远。','推算密钥|按住 Tab 查看穿越记录，推算本局 232 寝室的三位密钥。','逃回 232|回到二楼，在 232 门前按 E 输入密钥，回车确认，进门才算成功。'],
 ['游戏模式','多人联机 · 2–4 人','创建房间|输入昵称，创建房间，复制邀请链接发给同学，再进入 T3 大厅。','加入同学|打开邀请链接或输入 8 位房间码。坐电梯时先等大家进来，再由一人选层。','结束联机|按 Esc 可复制邀请链接或离开房间。最后一人离开时房间关闭。'],
-['场景玩法','T3 宿舍楼','楼层之间|对准电梯按钮按 E 呼梯，进轿厢后按数字键选层。也可以沿楼梯走到半层平台再转弯。','二楼传送门|探索或联机时，在 233 旁按 E，点击场地图或按 B、T、F。去寝室则输入三位房号并回车。','一楼出口|经过闸机从正门出楼，沿灰路前往球场。内廊可以找到外卖架和自动售货机。'],
-['场景玩法','篮球场 · 持球进攻','投篮与传球|按 E 捡球。短按左键传球，长按看虚线轨迹，蓄力进入绿色区松手。','过人上篮|Q 换手，X 胯下。按住 A 或 D 再按 E 转身，可同时按 W。转完在篮筐前 2.8 米内自动上篮。','飞身扣篮|按 CapsLock 助跑，空格起跳，靠近篮筐按左键扣篮。持续按住挂筐，松手落地。','basket.jpg'],
+['场景玩法','T3 宿舍楼','楼层之间|对准电梯按钮按 E 呼梯，进轿厢后按数字键选层。也可以沿楼梯走到半层平台再转弯。','二楼传送门|探索或联机时，在 233 旁按 E，点击场地图或按 B、T、F。去寝室则输入三位房号并回车。','一楼出口|经过闸机从正门出楼，沿灰路前往球场。正门直走到 T2 林荫道，外卖架旁出口通往兴安商业城。'],
+['场景玩法','篮球场 · 持球进攻','投篮与传球|按 E 捡球。短按左键传球，长按看虚线轨迹，蓄力进入绿色区松手。','过人上篮|Q 换手，X 胯下。按住 W+A 再按 D 右转，按住 W+D 再按 A 左转。转完在篮筐前 2.8 米内自动上篮。','飞身扣篮|按 CapsLock 助跑，空格起跳，靠近篮筐按左键扣篮。持续按住挂筐，松手落地。','basket.jpg'],
 ['场景玩法','篮球场 · 单挑与防守','发起单挑|按 H 挑战阿橙，或对准同场同学按 G 邀请。Y 接受，N 拒绝或退出。先得 11 分获胜，进球换发。','防守时机|球接近地面时按左键抢断，空格起跳封盖，E 抢篮板。贴防时横移，避免一直向前顶人。','犯规处罚|推人或阻挡由进攻方重新开球。打手罚两球，每次按住左键蓄力，在绿区松手。','basket.jpg'],
 ['场景玩法','网球场 · 底线对打','准备|走到底线附近，按 E 拿拍，再按 E 拿球。单人可以和人机练习。','发球与接球|面向球网按左键发球。看准来球，移动到球旁再按左键挥拍。','联机对打|同学在同一片场地另一端拿拍。得分方获得下一次发球权，离开场地退出。','tennis.jpg'],
 ['场景玩法','足球场 · 三球决胜','加入比赛|按 E 加入自由赛，联机自动分队。空场按 H 挑战人机阿锋。','带球与射门|靠近足球自动带球。鼠标瞄准，轻点左键传球，按住蓄力后松开射门。蓝方攻橙门。','抢断与开球|靠近并面向球按左键抢断。进球后中圈开球，先入 3 球获胜。按 N 退出。','football.jpg'],
@@ -503,10 +504,8 @@ shell(a,y-.65,z+face*2.6,2.2,.143,.42,0x807970);
 shell(a,y-.21,z+face*2.76,2.2,.045,.056,0x151b28);
 shell(a+.8,y-.344,z+face*2.59,.348,.357,.265,0xa59e94)
 }}}
-dormBlock(1,-25,8,19,1);dormBlock(-20.45,-25,7,19,1);shell(0,-4.41,-39,96,.6,72,0x445a36);
+shell(0,-4.41,-39,96,.6,72,0x445a36);
 dormBlock(-2,31,10,17.4);dormBlock(18,38,7,20.8)
-shell(-12,1.8,14,5,12,7.5,0x886963);shell(-12,6.1,14,5.2,.293,7.7,0xb6998a);
-shell(-9.45,-1.72,13.44,.114,1.04,2.92,0xbcb8b2);
 // Tapered trunks and forks under the crowns.
 const bark=new T.MeshLambertMaterial({color:0x684836})
 const wood=new T.CylinderGeometry(.52,1,1,8)
@@ -527,13 +526,15 @@ function branches(x,z,h,r){
 }
 {
  const pos=[],rgb=[]
- for(let i=0;i<17500;i++){
-  const x=rand()*15.8-8.9,z=8.61+rand()*18.95
+ for(let i=0;i<34600;i++){
+  const south=i>=17500,t1=i>=28500
+  const x=south?rand()*30-23.5:rand()*15.8-8.9,z=t1?-42.1-rand()*6.8:south?-18.43-rand()*10.12:8.61+rand()*18.95
+  if(south&&x> -18&&x< -14||t1&&x>-.8&&x<2.8)continue
   if(z>25.12&&Math.abs(x)<4.73)continue
   let shade=.55+.19*Math.sin(x*1.9+Math.cos(z*3))+.14*Math.sin(z*2.2-x)+rand()*.27
   for(let j=0;j<4;j++){
    let a=j*1.57+rand(),u=Math.sin(a),v=Math.cos(a),h=(.047+rand()*.134)*shade
-   let X=x+u*.033,Z=z+v*.033,Y=-3.608
+   let X=x+u*.033,Z=z+v*.033,Y=south?-3.648:-3.608
    pos.push(X-v*.012,Y,Z+u*.012,X+v*.012,Y,Z-u*.012,X+u*h*.46,Y+h,Z+v*h*.46)
    rgb.push(.026,.063,.017,.043,.095,.022,.24*shade,.44*shade,.085*shade)
   }
@@ -544,6 +545,12 @@ function branches(x,z,h,r){
  S.add(new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})))
 }
 
+const courtTrees=[
+ [-20.9,-20.7,5.1,2.6],[-21.6,-26.3,5.4,2.35],[-20.9,-30,4.2,1.85],
+ [-11.4,-21.3,5.25,2.18],[-8.3,-25.6,5.5,2.46],[-4.1,-20.6,4.7,2.26],
+ [-1.5,-25.4,5.9,2.35],[2.1,-21.25,5.15,2.35],[4.45,-25.6,4.65,1.91],
+ [5.56,-35.41,4.86,1.87],[5.5,-40.92,4.52,1.79],[-20,-45,5,2.4],[-11.6,-45,5.8,2.4],[-7.2,-44.6,5.4,2.6],[-3.1,-45,5,2],[4.9,-46,5,2],[5.55,-55,5,1.6],[5.5,-60,4.6,1.6]
+]
 const trees=[];
 function tree(x,z,h,r){
 branches(x,z,h,r)
@@ -553,6 +560,15 @@ trees.push([new V(x+Math.sin(a)*b,-4+h+(rand()-.6)*r*.98,z+Math.cos(a)*b),r*(.19
 }}
 for(let a of [[-4.6,10,4.1,2.52],[-7.1,16,6,2.53],[4.44,15.8,4.36,2.21],[4.9,20,4.46,2.24],[-5.3,23,5.26,3.14],[4.6,23.6,5,2.4],[-8,23,3.88,2.41],[3.07,10.7,2.25,1.06],[-3.94,13.61,1.68,.85],[-3.8,9.4,1.07,.7]])tree(...a)
 for(let j=0;j<26;j++)tree((j%2?1:-1)*(2.8+rand()*2.3),8.6+rand()*13,.17+rand()*.38,.32+rand()*.4)
+for(const t of courtTrees){
+ tree(...t)
+ for(let j=0;j<5;j++){
+  const a=j*2.4,r=.55+rand()*.75
+  tree(t[0]+Math.sin(a)*r,t[1]+Math.cos(a)*r,.46+rand()*.26,.46+rand()*.36)
+ }
+}
+for(let i=0;i<23;i++)tree(-25.8+rand()*.7,-21-i*1.83,4.8+rand()*2,1.83+rand()*.58)
+for(let i=0;i<14;i++)tree(-24+i*2.7,-64.8-rand(),4.7+rand()*2.2,2.1+rand()*.62)
 const foliage=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),mat,trees.length);
 trees.forEach(([v,r,c],i)=>{let o=new T.Object3D();o.position.copy(v);o.rotation.set(rand(),rand(),rand());o.scale.set(r,r*.84,r);o.updateMatrix();foliage.setMatrixAt(i,o.matrix);foliage.setColorAt(i,new T.Color(c))});S.add(foliage)
 for(let i=0;i<540;i++){let x=rand()*13-6; shell(x,-4.123,8.32+rand()*14,.23+rand()*.39,.035,.21,rand()>.5?0x546a35:0x385029)}
@@ -1167,7 +1183,8 @@ function moveCars(dt){
  let riding=occupant&&['closing','ride'].includes(occupant.phase);
  let stair=onStairs(p),landing=wells.find(w=>Math.abs(p.x-w.cx)<w.width/2&&(p.z-w.z0)*w.dir>=-w.depth&&(p.z-w.z0)*w.dir<0)
  let info=occupant?(riding?'0'+occupant.id+' 号梯　'+Math.round(occupant.at)+' F　→　'+occupant.goal+' F':'0'+occupant.id+' 号梯　｜　按 1–9 选择楼层，或对准按钮按 E'):'';
- if(stair)info=stair.dist>=run-.06?'半层平台　·　转身走另一段楼梯':'楼梯间　·　'+Math.min(level,level+stair.way)+' F  ↔  '+Math.max(level,level+stair.way)+' F'
+ if(stair?.market)info='兴安商业城　·　沿外梯上二楼，转入连廊'
+ else if(stair)info=stair.dist>=run-.06?'半层平台　·　转身走另一段楼梯':'楼梯间　·　'+Math.min(level,level+stair.way)+' F  ↔  '+Math.max(level,level+stair.way)+' F'
  else if(landing)info='面对楼梯　｜　'+(level<TOP?'左侧上行至 '+(level+1)+' 楼':'已到顶层')+'　 ·　'+(level>1?'右侧下行至 '+(level-1)+' 楼':'已到首层')
   if(level>1&&p.z< -5.39&&p.z> -7.41&&p.x> -15.15)info='电梯厅　·　沿小号方向前往 '+level+'23 对面的安全出口'
  if(level===1&&!stair&&!landing&&!occupant){
@@ -1178,8 +1195,14 @@ function moveCars(dt){
  }
  if(level>1&&p.z>3.52&&Math.abs(p.x)<1.12)info='面朝栏杆按空格跳到楼下　·　沿路牌返回正门'
  if(level===1){
-  const area=swimmer.active?'游泳池':p.x>=46&&p.x<80&&p.z< -1?'泳池区':onPitch()?'足球场':p.x>46||p.x>=34&&p.z>5?'田径场':onCourt()?'篮球场':onTennis()?'网球场':'入口大厅'
-  const label=flying?'自由飞行　·　'+Math.round(p.y)+' m':'1 F　·　'+area
+  const market=inMarket(p)
+  if(market)info=p.y>3.5?'兴安超市　·　沿原路下楼返回宿舍':'兴安商业城　·　沿外梯上二楼'
+  const t2=inT2(p)
+  if(t2)info=p.z< -33?'T2 宿舍楼　·　架空层':'T2 林荫道　·　沿步道返回 T3 正门'
+  const t1=inT1(p)
+  if(t1)info=p.z< -52?'T1 宿舍楼　·　架空层':'T1 林荫道　·　穿过庭院返回 T2'
+  const area=t1?(p.z< -52?'T1 宿舍楼':'T1 林荫道'):t2?(p.z< -33?'T2 宿舍楼':'T2 林荫道'):market?'兴安商业城':swimmer.active?'游泳池':p.x>=46&&p.x<80&&p.z< -1?'泳池区':onPitch()?'足球场':p.x>46||p.x>=34&&p.z>5?'田径场':onCourt()?'篮球场':onTennis()?'网球场':'入口大厅'
+  const label=flying?'自由飞行　·　'+Math.round(p.y)+' m':(market&&p.y>3.5?'2':'1')+' F　·　'+area
   if(flying)info='WASD 移动　·　CapsLock 加速　·　Z 降落'
   if($('level').textContent!==label)$('level').textContent=label
  }
@@ -1313,7 +1336,19 @@ function stairwell(cx,z0,width,dir,depth){
 }
 stairwell(-12.51,-2.84,3.068,1,2.293)
 
+function inT1(v){return level===1&&v.x> -23.8&&v.x<11.8&&v.z<= -43.7&&v.z> -62.7}
+function inT2(v){return level===1&&v.x> -23.8&&v.x<11.8&&v.z< -18.12&&v.z> -43.7}
+function inMarket(v){
+ return level===1&&v.x< -9&&v.x> -24&&v.z>=8.5&&v.z<28
+}
 function onStairs(v){
+ if(inMarket(v)&&!flying){
+  const ramp=v.x>=-13&&v.x<=-11.2&&v.z>=11&&v.z<=19.6
+  const balcony=v.x< -13&&v.x>=-22&&v.z>=11&&v.z<=23
+  if(ramp||balcony&&v.y>3.3){
+   return {market:true,ramp,z:v.z,y:ramp?Math.min(3.6,(v.z-11)*3.6/6.6):3.6}
+  }
+ }
  for(let w of wells){
   let dx=(v.x-w.cx)*w.dir,dist=(v.z-w.z0)*w.dir
   if(dist<0||dist>run+1.43||Math.abs(dx)>w.width/2)continue;
@@ -1327,6 +1362,12 @@ function onStairs(v){
  }
 }
 function traverse(before,after){
+ if(before?.market||after?.market){
+  // No lateral entry through the staircase or stepping off the gallery.
+  if(!before||!after)return (before||after).y<.14&&p.y<.2
+  if(before.ramp!==after.ramp&&Math.min(before.z,after.z)<17.72)return false
+  return Math.abs(before.y-after.y)<.14
+ }
  if(after&&after.blocked)return false
  if(after&&before&&after.w===before.w&&after.way!==before.way){
   if(Math.min(before.dist,after.dist)<run+.16)return false
@@ -1557,14 +1598,271 @@ shell(-1,-.098,18.25,16,.185,19.5,0x4a6738)
 barrier(-3.8,-11.76,16.96,.14)
 barrier(4.63,-3.38,.14,16.74)
 const borders=[
- [-24.05,-4.86,.21,26.93],[-6,-18.17,36,.21],
+ [-24.05,-4.86,.21,26.93],
  
-[-16.5,8.52,15,.17],[-9,18.25,.15,19.55]]
+[-24.05,18.25,.21,19.55],[-16.5,27.96,15,.17]]
 for(let [x,z,w,d] of borders){
  barrier(x,z,w,d)
  shell(x,.117,z,w,.234,d,brick)
  shell(x,.346,z,w+.11,.26,d+.11,0x405e38)
 }
+// T2 forecourt. Two pedestrian links enclose the planted strip beside the courts.
+{
+ const frame=0x29384a,clay=0xa16e5a,cream=0xe4d3b5
+ function postT2(x,z,w,d,h=3.55,c=cream){
+  shell(x,h/2,z,w,h,d,c)
+  bound(x,h/2,z,w,h,d)
+ }
+ // T3 front walk continues into a cross path and a covered arcade.
+ shell(-6,-.135,-40.5,36,.18,45,0x42613a)
+ paving(-16,-23.47,3.6,10.7,4,13)
+ paving(-5.5,-30.45,25,3.26,30,4)
+ paving(-9,-37.05,26.4,9.94,31,12)
+ shell(9.5,-.05,-40.4,5,.1,44.88,0x71777b)
+ for(const x of [7.05,11.84])shell(x,.004,-40.4,.092,.01,44.88,0xbfc2ba)
+ for(let i=0;i<22;i++)shell(11.48,.005,-19-i*2.035,.045,.011,1.17,0xfbd681)
+ for(let j=0;j<8;j++)shell(7.48+j*.54,.009,-30.45,.29,.01,2.64,0xf2e9d1)
+ for(const x of [-17.86,-14.14])shell(x,.042,-23.55,.12,.115,10.46,0xdbd4bf)
+ shell(-3.55,.033,-28.71,20.9,.1,.14,0xdbd4bf)
+ shell(5.7,.033,-32.17,2.6,.1,.14,0xdbd4bf)
+ for(const x of [-23.98,11.98])barrier(x,-40.46,.12,44.94)
+ for(const [x,z,w,d] of [[-23.92,-40.5,.22,44.94],[-6,-62.94,36,.22]]){
+  barrier(x,z,w,d);shell(x,.15,z,w,.3,d,brick);shell(x,.55,z,w+.22,.52,d+.22,0x355b39)
+ }
+ function residence(id,offset){
+  const rows=id==='T1'?9:8, height=rows*3.6, mid=3.5+height/2
+  // Upper residence and recessed window bays. Leave the first level open.
+  shell(-9,mid,(-37.36+offset),25.6,height,8.56,brick)
+  for(const side of [-1,1]){
+   const face=(-37.36+offset)+side*4.28
+   for(let k=0;k<=8;k++){
+    const x=-21.8+k*3.2
+    if(side===1&&k===4){
+     shell(x,3.25,face-.4,6.74,.38,.55,cream)
+     shopLight(x,3.03,face-.4,3.66,.14)
+    }else{
+     postT2(x,face-side*.4,.43,.46)
+     shell(x,.27,face-side*.4,.49,.54,.52,frame)
+    }
+    shell(x,mid,face+side*.21,.25,height,.56,clay)
+    if(k===8)continue
+    for(let f=0;f<rows;f++){
+     const y=3.6+f*3.6,u=x+1.6
+     shell(u,y+1.63,face+side*.06,2.74,2.47,.08,frame)
+     for(let j=-1;j<=1;j++){
+      const lit=(k*17+f*11+j*7+side*3+(id==='T1'?35:29))%13
+      shell(u+j*.84,y+1.62,face+side*.116,.773,2.24,.04,lit<4?0xffda94:lit<7?0xb5c4d9:0x263346)
+     }
+     shell(u,y+.89,face+side*.62,3.12,.068,.068,frame)
+     shell(u,y+.45,face+side*.61,3.06,.72,.04,0x637983)
+     shell(u+1,y+.42,face+side*.33,.65,.56,.4,cream)
+    }
+   }
+   for(let f=0;f<=rows;f++)shell(-9,3.58+f*3.6,face+side*.34,26.1,.21,.94,cream)
+  }
+  for(let side of [-1,1])for(let f=0;f<rows;f++){
+   shell(-9+side*12.85,5.4+f*3.6,(-37.36+offset),.18,1.7,2.9,nightGlass)
+   shell(-9+side*12.86,3.6+f*3.6,(-37.36+offset),.24,.23,8.9,cream)
+  }
+  shell(-9,height+3.81,(-37.36+offset),26.6,.43,10.06,cream)
+  shell(-8,height+4.52,(-37+offset),5.6,1.35,4.6,brick)
+  shell(-9,3.47,(-37.36+offset),26.1,.22,9.22,cream)
+  postT2(-9,(-39.3+offset),6.34,4.54,3.52,brick)
+  shell(-9,1.41,(-36.99+offset),4.2,2.82,.09,frame)
+  for(let i=-2;i<=2;i++)shell(-9+i,1.4,(-36.91+offset),.06,2.8,.08,metal)
+  for(let s of [-1,1])shell(-9+s*.14,1.24,(-36.83+offset),.05,.61,.08,cream)
+  sign(id==='T1'?'T1 · 麦彦桐楼':id+' 宿舍楼',-9,2.76,(-36.81+offset),2.65,.44,0,'#16534d','#fff9db')
+  shell(-9,5.36,(-32.57+offset),2.58,3.44,.25,clay)
+  sign(id,-9,5.35,(-32.41+offset),2.34,1.66,0,'#16615c','#fff6dc')
+  sign(id,4.04,8.82,(-37.36+offset),3.1,2.12,Math.PI/2,'#16615c','#fff6dc')
+  // Bicycle parking in the open ground floor.
+  const wheel=new T.TorusGeometry(.32,.035,6,22)
+  const rubber=new T.MeshLambertMaterial({color:0x1a2432})
+  for(let j=0;j<6;j++){
+   const z=offset-39.8+j*.91,x=-18.5+.08*Math.cos(j),paint=[0xe99633,0x2bb4b6,0xc44f48][j%3]
+   for(let d of [-1,1]){
+    const ring=new T.Mesh(wheel,rubber)
+    ring.position.set(x+d*.58,.36,z);S.add(ring)
+    mesh(S,x+d*.43,.56,z,.048,.54,.046,paint).rotation.z=d*.65
+   }
+   shell(x,.67,z,.898,.055,.05,paint)
+   shell(x,.38,z,1.15,.042,.042,frame)
+   shell(x-.3,.8,z,.045,.38,.045,frame)
+   shell(x-.3,.98,z,.28,.07,.15,frame)
+   shell(x+.36,.86,z,.045,.52,.045,frame)
+   shell(x+.36,1.11,z,.053,.05,.53,frame)
+  }
+  bound(-18.5,.58,offset-37.52,2.1,1.16,5.55)
+  for(let x=-20.2;x<4;x+=3.2)for(const z of [(-34.6+offset),(-39.7+offset)])shopLight(x,3.33,z,1.58,.19)
+ }
+ residence('T2',0)
+ residence('T1',-19.92)
+ // T1 and T2 share a planted courtyard with two through walks.
+ paving(-16,-45.51,3.2,6.98,4,9)
+ paving(1,-45.51,3.2,6.98,4,9)
+ paving(-6.6,-50.5,27.2,3,34,4)
+ paving(-9,-56.97,26.4,9.94,31,12)
+ for(let j=0;j<8;j++)shell(7.48+j*.54,.009,-50.5,.29,.01,2.64,0xf2e9d1)
+ for(const x of [-17.67,-14.33,-.67,2.67])shell(x,.025,-45.5,.12,.1,6.93,0xcab9a4)
+ for(const [x,z] of [[-18.1,-43],[-13.95,-48.6],[-.99,-43],[3.08,-48.6],[6.55,-54.2],[-19.9,-52.35]]){
+  postT2(x,z,.085,.085,2.8,frame)
+  shell(x,2.86,z,.39,.12,.39,frame)
+  mesh(S,x,3.06,z,.26,.3,.26,0xffe6ab,true)
+  shell(x,3.24,z,.43,.075,.43,frame)
+ }
+ // Low seating and planted beds below the trees, clear of both walkways.
+ for(let x of [-12,-6.7,-2.6]){
+  postT2(x,-48.38,2.26,.42,.46,clay)
+  for(let i=-1;i<=1;i++)shell(x,.5,-48.38+i*.168,2.36,.075,.153,oak)
+  for(let i=0;i<10;i++){
+   const z=-47.7+.13*Math.sin(i*2)
+   shell(x-1+i*.22,.18,z,.19,.38,.21,0x477542)
+   shell(x-1+i*.22,.39+.04*Math.sin(i),z,.12,.12,.11,i%3?0xffc969:0xf89389)
+  }
+ }
+ guide(6.42,-40.4,0,'↑  T1 宿舍楼')
+ guide(-14,-42.38,0,'↑  T1 宿舍楼')
+ guide(6.47,-52.29,0,'←  T1 宿舍楼')
+ guide(3.12,-51.84,Math.PI,'T2 · T3  ↑')
+ guide(-14,-48.5,Math.PI,'↑  T2 宿舍楼')
+
+ for(const x of [-16,1])for(const z of [-43,-46.5,-48.86])shell(x,.002,z,3.2,.008,.32,0x687278)
+ for(let x=-19;x<7;x+=4)shell(x,.002,-50.5,.38,.008,3,0x707a82)
+ shell(12,.39,-61,.15,.78,4,0x426043)
+ // Timber benches, warm path lights and direction signs.
+ for(const x of [-19,-11,-5,1.5]){
+  const z=x===-19?-26:-27.85
+  for(const i of [-1,1])shell(x+i*.76,.22,z,.12,.44,.56,frame)
+  for(let j=-1;j<=1;j++)shell(x,.465,z+j*.185,2.1,.08,.169,oak)
+  bound(x,.245,z,2.1,.49,.57)
+ }
+ for(const [x,z] of [[-18.24,-21],[-13.75,-26.6],[-5,-28.25],[5.7,-28.25],[6.5,-20],[6.5,-37],[-19.2,-31.8]]){
+  postT2(x,z,.082,.082,2.93,frame)
+  mesh(S,x,3.08,z,.24,.32,.24,0xffeabb,true)
+  shell(x,3.28,z,.38,.08,.38,frame)
+ }
+ guide(-13.45,-18.62,0,'↑  T2 宿舍楼')
+ guide(-17.98,-28.3,Math.PI,'T3 宿舍楼 ↑')
+ guide(6.56,-32,0,'← T2 宿舍楼')
+ guide(-2.8,-32.35,0,'篮球场 →')
+ for(const [x,z] of [[-11.55,-36.36],[-6.45,-36.36]]){
+  postT2(x,z,.86,.7,.46,cream)
+  shell(x,.65,z,.82,.41,.64,0x346242)
+  for(let j=-2;j<=2;j++)shell(x+j*.135,.89+.055*Math.cos(j),z,.14,.16,.32,j%2?0xe7a86a:0xcd6c60)
+ }
+ for(let x=6;x<=11;x+=2){
+  postT2(x,-62.32,1.94,.89,.42,clay)
+  shell(x,.72,-62.32,1.96,.65,.94,0x27553e)
+ }
+ for(const [x,z,h,r] of courtTrees)bound(x,1.1,z,.18*r,2.2,.18*r)
+}
+// T3–T4 service courtyard. Keep both shop levels in the outdoor zone.
+paving(-16.5,18.25,15,19.5,18,23)
+const shopCream=0xead8bf,shopFrame=0x243844,shopRed=0xa45241
+function shopBox(x,y,z,w,h,d,c){
+ shell(x,y,z,w,h,d,c);bound(x,y,z,w,h,d)
+}
+function shopLight(x,y,z,w,d){
+ mesh(S,x,y,z,w,.043,d,0xffedbd,true)
+}
+shell(-18.5,1.77,17,7,3.54,12,shopRed)
+bound(-18.5,1.7,17,7,3.4,12)
+shell(-17.5,3.5,17,9,.2,12.4,shopCream)
+shell(-17.5,7.09,17,9.5,.28,12.7,shopCream)
+shell(-18.5,7.32,17,7.4,.23,12.25,shopRed)
+shell(-20,7.76,15,2.7,.86,3.1,0xbdab95)
+for(const z of [11,23])shopBox(-18.5,5.25,z,7,3.3,.14,shopRed)
+shopBox(-21.94,5.25,17,.12,3.3,12,shopRed)
+for(const y of [0,3.6]){
+ for(const z of [10.98,15,19,23])shell(-14.9,y+1.65,z,.27,3.3,.22,shopCream)
+ for(let j=0;j<3;j++){
+  const z=13+j*4
+  shopLight(-14.1,y+3.34,z,.12,2.6)
+  if(!y){
+   shell(-14.94,1.44,z,.14,2.78,3.8,0x26424c)
+   for(let i=-2;i<=2;i++)shell(-14.83,1.32,z+i*.74,.08,2.58,.045,shopFrame)
+   for(let k=0;k<3;k++){
+    shell(-14.77,.51+k*.54,z,.19,.05,3.59,shopCream)
+    for(let i=-6;i<=6;i++)shell(-14.74,.69+k*.54,z+i*.26,.14,.29,.19,[0xeab257,0xe8774f,0x87bd9f,0xede0b3][(i+6+k*3+j)%4])
+   }
+  }
+  const label=(y?['眼镜店','兴安超市','理发店']:['雅圆图文','烘焙坊','水果店'])[j]
+  sign(label,-14.68,y+2.89,z,3.8,.66,Math.PI/2,['#215563','#a63931','#2a644e'][j],'#fff5d6')
+ }
+}
+for(const [z,d] of [[13.8,5.6],[20.95,4.1]]){
+ shopBox(-15,4.85,z,.09,2.5,d,0x42606b)
+ for(let k=0;k<d;k++)shell(-14.92,4.85,z-d/2+k,.08,2.5,.042,shopFrame)
+}
+for(let j=0;j<4;j++){
+ const x=-21+j*1.72
+ shopLight(x,6.9,17,.12,9)
+ for(const z of [14,21]){
+  shopBox(x,4.23,z,.55,1.26,2.6,0x42505b)
+  for(let k=0;k<4;k++){
+   shell(x,3.88+k*.35,z,.75,.052,2.65,ivory)
+   for(let i=0;i<10;i++)shell(x,4.04+k*.35,z-1.14+i*.25,.7,.26,.2,[0xda704b,0x9dd0bf,0xe4b84d,0xf5e8c9,0x6489b5][(i+k+j)%5])
+  }
+ }
+}
+sign('收银台',-21.8,5.76,17,2.2,.52,Math.PI/2,'#a73428')
+shopBox(-20.9,4.09,17,.72,.98,2.6,0x993c32)
+shell(-20.9,4.61,17,.85,.08,2.7,shopCream)
+shell(-20.86,4.84,17,.1,.4,.56,shopFrame)
+sign('西亚兴安商业城',-17.63,5.1,10.9,5.98,1.1,Math.PI,'#9b3529','#fff2c9')
+// Side windows and the recessed ground-floor display below the awning.
+for(const x of [-20.25,-17.65,-15.8]){
+ const w=x===-15.8?1.16:2.28
+ shell(x,1.55,10.93,w,2.18,.1,shopFrame)
+ for(const k of [-1,1])shell(x+k*w*.236,1.54,10.86,w*.433,2.01,.04,k===1?0x83a8ab:0x688b92)
+ shell(x,.43,10.83,w+.12,.12,.27,shopCream)
+ for(const y of [4.08,6.32]){
+  shell(x,y,10.91,w,.63,.1,shopFrame)
+  for(const k of [-1,1])shell(x+k*w*.234,y,10.84,w*.43,.52,.05,0xe3bf91)
+ }
+}
+shopLight(-18.36,2.94,10.54,5.85,.095)
+for(const z of [17.79,19.43])shopBox(-11.41,1.7,z,.24,3.4,.24,shopCream)
+for(const z of [12,16,20,22]){
+ shell(-22.22,5.5,z,.48,.46,1.06,0xd7d6c9)
+ for(let i=0;i<5;i++)shell(-22.47,5.37+i*.06,z,.03,.025,.77,steel)
+}
+for(let i=0;i<16;i++){
+ const x=-21.55+i*.422
+ shell(x,3.06,10.58,.42,.15,.88,i%2?shopCream:shopRed)
+ shell(x,2.91,10.15,.42,.24,.05,i%2?shopCream:shopRed)
+}
+for(let z of [11.1,22.9])shopBox(-13.22,1.7,z,.22,3.4,.22,shopCream)
+// Straight outdoor staircase, then turn onto the shop balcony.
+shell(-12.1,3.5,18.6,1.8,.2,2,shopCream)
+for(let i=0;i<20;i++){
+ const z=11+(i+.5)*.33,h=(i+1)*.18
+ shell(-12.1,h/2,z,1.8,h,.33,0xc5bbae)
+ shell(-12.1,h-.016,z-.15,1.8,.032,.035,shopFrame)
+ for(const x of [-12.96,-11.24]){
+  if(i%2===0)shell(x,h+.48,z,.05,.96,.05,shopFrame)
+ }
+}
+for(const x of [-12.96,-11.24]){
+ for(const h of [.56,1.03])mesh(S,x,1.89+h,14.3,.064,.065,7.52,shopFrame).rotation.x=-Math.atan2(3.6,6.6)
+}
+for(const [x,z,w,d] of [[-13,14.3,.06,6.6],[-13,21.35,.06,3.5],[-11.22,18.6,.06,2],[-12.1,19.6,1.8,.06],[-14,11,2,.06],[-14,23,2,.06]]){
+ for(const y of [3.78,4.15,4.64])shell(x,y,z,w,.065,d,shopFrame)
+ const n=Math.ceil(Math.max(w,d)/.45)
+ for(let j=0;j<=n;j++)shell(x+w*(j/n-.5),4.12,z+d*(j/n-.5),.04,1.04,.04,shopFrame)
+}
+for(const z of [10,25]){
+ shopBox(-23.48,.26,z,.96,.52,3,brick)
+ shell(-23.48,.63,z,.88,.42,2.95,0x436b3b)
+}
+for(const x of [-20,-16,-12]){
+ shopBox(x,.26,26.88,2.8,.52,.84,brick)
+ shell(x,.61,26.88,2.74,.28,.79,0x426c37)
+ for(let j=-1;j<=1;j++)shell(x,.46,26.16+j*.14,2.74,.09,.12,oak)
+ for(let j of [-1,1])shell(x+j,.21,26.16,.13,.42,.46,metal)
+}
+guide(-10,11.5,Math.PI,'↗ 兴安超市 2F')
+guide(-9.6,24,Math.PI/2,'兴安商业城')
 barrier(1.5,27.96,21,.12);barrier(12,(5+gateA)/2,.1,gateA-5)
 barrier(12,(gateB+28.5)/2,.1,28.5-gateB)
 for(let z of [5.5,28.5])barrier(23,z,22,.1)
@@ -1681,8 +1979,8 @@ function guide(x,z,r,t){
  mesh(g,0,1.69,0,1.57,.496,.079,0x213c42)
  sign(t,0,1.69,.043,1.47,.41,0,'#145653','#fff6dc',g)
 }
-guide(-11.6,8.2,Math.PI,'T3 正门 →')
-guide(-23.65,6.78,Math.PI/2,'T3 正门 →')
+guide(-22.8,8.2,Math.PI,'T3 正门 →')
+
 guide(-22.09,-17.76,0,'T3 正门 →')
 sign('T3 宿舍楼',-16,2.8,-11.947,2.74,.429,Math.PI,'#18494c')
 mesh(S,-16,3.179,-12.22,4.55,.061,.94,0xfff2ce,true)
@@ -1710,7 +2008,7 @@ function entrances(dt){
 }
 
 
-shell(-16,-.12,-18,20,.194,13,0x596158)
+shell(-16,-.12,-15,20,.194,6,0x596158)
 shell(-16,-.038,-15,3.6,.063,7,0x989490)
 for(let j of [-1,1]){
  shell(-16+2.12*j,1.43,-12.52,.079,2.86,.079,steel)
@@ -2223,8 +2521,11 @@ function ballAim(){
 }
 function power(){return chargeStart===null?0:Math.min(1,(performance.now()-chargeStart)/1450)}
 const releasePoint=new V(.246,.201,-.67)
+function shootingPocket(extend){
+ return new V(.156,-.102,-.493).lerp(releasePoint,extend)
+}
 function shotPlan(){
- const start=releasePoint.clone().applyQuaternion(C.quaternion).add(C.position)
+ const start=shootingPocket(smoothRange(power(),.21,.81)).applyQuaternion(C.quaternion).add(C.position)
  const dir=C.getWorldDirection(new V())
  let target=null,best=1,nearest=Infinity
  for(const h of playableHoops()){
@@ -2255,6 +2556,7 @@ function bone(m,a,b){
  m.scale.y=a.distanceTo(b)+.014
  m.quaternion.setFromUnitVectors(new V(0,1,0),b.clone().sub(a).normalize())
 }
+const armSamples=[]
 const wrists=[-1,1].map(side=>{
  const piece=(w,c)=>mesh(arms,0,0,0,w,1,w,c,true)
  const sleeve=piece(.099,0x355590),cuff=piece(.098,0x8aceef),fore=piece(.076,skinTone),palm=piece(.064,skinTone)
@@ -2275,12 +2577,15 @@ const wrists=[-1,1].map(side=>{
    a.x+=offset*.017*(1-guide);a.y+=offset*.017*guide
    if(rig?.grip){
     const spread=rig.right.clone().multiplyScalar((i-1.5)*.018)
+    if(i===1)armSamples[side===1?1:0]=[elbow,end,tip,rig.grip]
     bone(m,tip.clone().add(spread),rig.grip.clone().add(spread))
    }else{
     const spread=(rig?.spread||.019)-.017
     const length=1-.09*Math.abs(offset)
     const bend=new V(-side*.012+offset*spread*(1-guide),.052-.115*flick-.043*guide+offset*spread*guide,-.033-.029*guide-.018*flick)
-    bone(m,a,a.clone().addScaledVector(bend,length))
+    const digit=a.clone().addScaledVector(bend,length)
+    if(i===1)armSamples[side===1?1:0]=[elbow,end,tip,digit]
+    bone(m,a,digit)
    }
   })
  }
@@ -2431,7 +2736,9 @@ function startTrick(spin,dir=keys.KeyA?1:keys.KeyD?-1:dribbleSide){
  if(!carried||!ground||trick||dunk||chargeStart!==null||!onCourt())return
  if(spin&&performance.now()<spinReady)return
  if(spin)spinReady=performance.now()+960
- trick={spin,from:spin?dir:dribbleSide,dir,time:0,u:0,heading:yaw,beat:spin&&contactSpeed()<.91}
+ const rim=spin&&playableHoops().filter(h=>(h.z-p.z)*h.s>=-.1)
+  .sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[0]
+ trick={rim,spin,from:spin?dir:dribbleSide,dir,time:0,u:0,heading:yaw,beat:spin&&contactSpeed()<.91}
 }
 function stopTrick(){
  if(trick){
@@ -2443,56 +2750,79 @@ function stopTrick(){
 function tickTrick(dt){
  if(!trick)return
  trick.time+=dt;trick.u=Math.min(1,trick.time/(trick.spin?.94:.56))
- if(!onCourt()||!ground||!carried&&!trick.spin)return stopTrick()
+ if(!onCourt()||!ground||!carried)return stopTrick()
  if(trick.u===1){
   const spin=trick.spin
+  if(spin)yaw=trick.heading+rimTurn(trick)
   stopTrick()
   if(spin&&carried)beginLayup()
  }
 }
+function rimTurn({rim,heading}){
+ if(!rim)return 0
+ const diff=Math.atan2(p.x-rim.x,p.z-rim.z)-heading
+ return Math.atan2(Math.sin(diff),Math.cos(diff))
+}
 function spinAngle(){
  if(!trick?.spin)return 0
- const a=trick.u*Math.PI*2
- return trick.dir*(a-.54*Math.sin(a))
+ const {u,dir}=trick
+ // Plant diagonally, reverse pivot through 225 degrees, then square up.
+ const body=dir*(-Math.PI/4*smoothRange(u,0,.14)+Math.PI*1.25*smoothRange(u,.14,.73))
+ return T.MathUtils.lerp(body,rimTurn(trick),smoothRange(u,.73,1))
 }
 function spinCamera(){
- const angle=spinAngle()
- if(angle||spinView)$('turnShade').style.opacity=Math.sin(angle/2)**2
+ let angle=0
+ if(trick?.spin){
+  const {u,dir}=trick
+  const peek=dir*(-.22*smoothRange(u,0,.14)+2.18*smoothRange(u,.11,.6))
+  angle=T.MathUtils.lerp(peek,rimTurn(trick),smoothRange(u,.56,1))
+ }
+ if(angle||spinView)$('turnShade').style.opacity=trick?.spin ? .68*Math.sin(trick.u*Math.PI)**2 : 0
  spinView=angle
  C.rotation.set(pitch,yaw+angle,0,'YXZ')
 }
 function beginLayup(){
  const h=playableHoops().find(h=>Math.hypot(h.x-p.x,h.z-p.z)<=2.8&&(h.z-p.z)*h.s>=-.1)
  if(!h)return
- const turn=Math.atan2(p.x-h.x,p.z-h.z)-yaw
- layup={h,u:0,yaw,pitch,turn:T.MathUtils.clamp(Math.atan2(Math.sin(turn),Math.cos(turn)),-.95,.95),side:dribbleSide}
+ layup={h,u:0,pitch,side:dribbleSide}
  ground=false;vy=0;momentum.set(0,0,0);takeoff.set(0,0,0)
+}
+function scoop(a){
+ const t=smoothRange(a.u,0,.49)
+ return new V(a.side*(.335-.185*t),-.46+.62*t,-.51-.24*t)
 }
 function layupStep(dt){
  const a=layup,h=a.h
  if(!carried&&!a.released){layup=null;return}
- a.u=Math.min(1,a.u+dt/.78)
- const lift=Math.sin(Math.PI*a.u)
- p.y=.74*lift
- yaw=a.yaw+a.turn*smoothRange(a.u,0,.57)
- pitch=a.pitch+(.28-a.pitch)*lift
- if(!a.released&&a.u>=.48){
-  a.released=true
-  const start=p.clone().add(new V(.205*a.side,1.84,-.39).applyAxisAngle(new V(0,1,0),yaw))
-  const up=Math.sqrt(19.62*(3.46-start.y)),time=up/9.81+Math.sqrt((3.46-rimY)/4.905)
+ a.u=Math.min(1,a.u+dt/1.06)
+ p.y=.69*Math.sin(Math.PI*Math.min(1,a.u/.91))
+ const dist=Math.hypot(h.x-p.x,h.z-p.z),eye=p.y+playerHeight-.08
+ const aim=Math.atan2(rimY+.15-eye,Math.max(.6,dist))
+ pitch=T.MathUtils.lerp(a.pitch,aim,smoothRange(a.u,0,.42))
+ if(!a.released&&a.u>=.49){
+  a.released=true;a.ball=carried
+  const start=scoop(a).applyEuler(new T.Euler(pitch,yaw,0,'YXZ')).add(p)
+  start.y+=playerHeight-.08
+  const peak=Math.max(3.38,start.y+.22)
+  const up=Math.sqrt(19.62*(peak-start.y)),time=up/9.81+Math.sqrt((peak-rimY)/4.905)
   releaseBasket({start,velocity:new V((h.x-start.x)/time,up,(h.z-start.z)/time)})
+ }
+ if(a.released){
+  const q=a.ball.m.position
+  const track=Math.atan2(q.y-eye,Math.max(.45,Math.hypot(q.x-p.x,q.z-p.z)))
+  pitch+=T.MathUtils.clamp(track-aim,-.42,.42)*.54*smoothRange(a.u,.49,.62)*(1-smoothRange(a.u,.72,1))
  }
  if(a.u===1){layup=null;p.y=0;ground=true;follow=0}
 }
 function layupPose(ball){
- const {side,u}=layup,up=smoothRange(u,0,.48),down=smoothRange(u,.65,1)
- ball.set(.29*side,-.54,-.61).lerp(new V(.205*side,.276,-.485),up)
+ const {side,u}=layup,roll=smoothRange(u,.36,.57),down=smoothRange(u,.63,.94)
+ ball.copy(scoop(layup))
  wrists.forEach((pose,i)=>{
   const sign=i*2-1,main=sign===side
-  const wrist=ball.clone().add(new V(sign*(main?.025:.13),main?-.125:-.08,.048))
-  wrist.lerp(new V(sign*.39,-.49,-.39),main?down:smoothRange(u,.15,.49))
-  const flick=main?smoothRange(u,.4,.61):0
-  pose(wrist,wrist.clone().add(new V(-sign*.036,.065-.103*flick,-.09)),0,flick,{shoulder:new V(sign*.22,-.28,.06),elbow:new V(sign*.34,wrist.y-.31,-.19),spread:.028})
+  const wrist=ball.clone().add(main?new V(sign*.02,-.135+.05*roll,.115-.1*roll):new V(sign*.14,-.055,.05))
+  wrist.lerp(new V(sign*.39,-.52,-.39),main?down:smoothRange(u,.05,.38))
+  const tip=wrist.clone().add(new V(-sign*.02,.021+.069*roll,-.105))
+  pose(wrist,tip,0,0,{shoulder:new V(sign*.22,-.28,.06),elbow:new V(sign*.32,wrist.y-.26,wrist.z*.52),spread:.027})
  })
 }
 function trickBall(pos,spin,from,u){
@@ -2534,7 +2864,7 @@ function trickPose(ball){
 }
 function basketPose(dt){
  follow=Math.max(0,follow-dt)
- arms.visible=!!(carried||dunk||follow)
+ arms.visible=!!(carried||dunk||follow||layup)
  palmBall.visible=!!carried
  arcPreview.visible=!!carried&&chargeStart!==null
  if(!arms.visible){gather=0;dribble=.5;handOffset=dribbleSide;return}
@@ -2549,7 +2879,10 @@ function basketPose(dt){
  const ball=palmBall.position
  handOffset=T.MathUtils.damp(handOffset,dribbleSide,15,dt)
  ball.set(.295*handOffset,-.105-.65*(1-bounce),-.55-.17*(1-bounce))
- ball.lerp(releasePoint,lift)
+ // Load beside the cheek, then drive the elbow and palm up and out together.
+ const extend=follow?T.MathUtils.lerp(releaseExtension,1,flick):smoothRange(power(),.21,.81)
+ const pocket=shootingPocket(extend)
+ ball.lerp(pocket,lift)
  ball.y-=.058*Math.sin(Math.PI*lift);ball.z+=.044*Math.sin(Math.PI*lift)
  palmBall.rotation.x=(1-lift)*dribble*2*Math.PI
  if(dunk)return dunkPose(dunk,flight,ball)
@@ -2564,22 +2897,22 @@ function basketPose(dt){
    tip.set(side*.295,-.215+.227*bounce,-.53)
   }
   // Shooting hand cups the underside, guide hand slides to the side.
-  const wrist=releasePoint.clone().add(i?new V(.018,-.133,.073):new V(-.162,.017,.034))
-  const palm=releasePoint.clone().add(i?new V(.01,-.099,.096):new V(-.126,.02,-.006))
+  const wrist=pocket.clone().add(i?new V(.018,-.133,.073):new V(-.162,-.012,.034))
+  const palm=pocket.clone().add(i?new V(.01,-.099,.096):new V(-.126,.02,-.006))
   const tuck=Math.sin(Math.PI*lift)
   end.lerp(wrist,lift);tip.lerp(palm,lift)
   end.y-=.058*tuck;tip.y-=.058*tuck
   end.z+=.044*tuck;tip.z+=.044*tuck
   if(follow){
    const lower=smoothRange(recovery,.5,1)
-   end.addScaledVector(i?new V(-.046,.179,-.165):new V(-.236,-.045,-.024),flick)
-   tip.addScaledVector(i?new V(-.058,.122,-.282):new V(-.251,-.05,-.038),flick)
+   end.addScaledVector(i?new V(-.026,.209,-.206):new V(-.236,-.045,-.024),flick)
+   tip.addScaledVector(i?new V(-.039,.139,-.304):new V(-.251,-.05,-.038),flick)
    end.y-=lower*.76;tip.y-=lower*.76
    end.x+=side*.13*lower;tip.x+=side*.13*lower
   }
   const elbow=new V(side*.337,-.343,-.21)
-  elbow.lerp(i?new V(.28,-.107,-.37):new V(-.319,.009,-.415),lift)
-  elbow.addScaledVector(i?new V(-.042,.18,-.17):new V(-.093,-.084,0),flick)
+  elbow.lerp(i?new V(.157,-.325,-.203).lerp(new V(.33,-.125,-.392),extend):new V(-.35,-.234+.18*extend,-.386),lift)
+  elbow.addScaledVector(i?new V(-.016,.174,-.114):new V(-.093,-.084,0),flick)
   if(!i){elbow.x-=.065*tuck;elbow.y+=.089*tuck}
   elbow.y-=.34*smoothRange(recovery,.5,1)
   pose(end,tip,lift,i?flick:0,{shoulder:new V(side*.225,-.282,.038),elbow,
@@ -2587,8 +2920,10 @@ function basketPose(dt){
  })
  if(arcPreview.visible)drawArc(launchPlan())
 }
+let releaseExtension=1
 function shoot(){
  if(!carried||chargeStart===null)return
+ releaseExtension=smoothRange(power(),.21,.81)
  releaseBasket(launchPlan())
 }
 function releaseBasket({start,velocity}){
@@ -2796,6 +3131,7 @@ function inReach(){
 function sports(dt){
  if(room.local)practiceTick(dt)
  if(carried&&!onCourt())putBack(carried)
+ $('meter').classList.toggle('shot',onCourt())
  basketPose(dt)
  if(onCourt())guardPose()
  $('courtUI').hidden=!onCourt()&&!onTennis()&&!onPitch()
@@ -2803,11 +3139,11 @@ function sports(dt){
  if(onCourt()){
   $('total').textContent='篮球　'+points+' 分'+(explore?' · H 挑战人机':'')
   $('action').textContent=dunk?(freeHang()?'鼠标环视 · 松开左键落地':(dunk.hand?'单手':'双手')+'飞扣 · 按住左键挂筐'):'走近篮球按 E 拾取'
-  $('meter').hidden=!carried||!!dunk
+  $('meter').hidden=!carried||!!dunk||!!trick||!!layup
   if(carried&&!dunk){
    let {ideal,green}=launchPlan()
    $('power').style.background=green?'#72ffc1':'#ffb347'
-   $('action').textContent=chargeStart!==null?(green?'现在松手！':ideal===null?'对准篮筐 · 松手出球':'蓄力到绿色区松手'):nearRim()?(ground?'空格起跳 → 左键扣篮 · 按住挂筐':'左键飞身扣篮！'):'Q 换手 · X 胯下 · A/D + E 转身 · 左键传球 / 蓄力'
+   $('action').textContent=chargeStart!==null?(green?'现在松手！':ideal===null?'对准篮筐 · 松手出球':'蓄力到绿色区松手'):nearRim()?(ground?'空格起跳 → 左键扣篮 · 按住挂筐':'左键飞身扣篮！'):'Q 换手 · X 胯下 · WA → D / WD → A 转身 · 左键传球 / 蓄力'
    if(layup)$('action').textContent='转身上篮'
    if(trick)$('action').textContent=trick.spin?'转身换手':'胯下换手'
    $('sweet').hidden=ideal===null
@@ -3018,7 +3354,9 @@ function setFloor(n,car=null){
  if(running&&!jumpingOut&&!onStairs(p))say('已到 '+n+' 楼')
 }
 const start232={point:new V(.018,0,-7.333),yaw:Math.PI,pitch:-.077};
-function reset(){flying=layup=null;$('turnShade').style.opacity=0;if(started){kickStart=null;soloPitch.leave(1)}spinView=0;leaveWater();if(room.local)endPractice();if(carried)putBack(carried);dunk=null;follow=0;leaveTennis();jumpingOut=false;playerHeight=1.52;setFloor(2);p.copy(start232.point);yaw=start232.yaw;pitch=start232.pitch;vy=0;ground=true;for(let b of [...blocks])if(body(p).intersectsBox(b)){S.remove(b.obj);walls.splice(walls.indexOf(b),1);blocks.splice(blocks.indexOf(b),1)}}beginHunt()
+const casts=[]
+let chimes,castDelay=0
+function reset(){casts.slice().forEach(clearCast);castDelay=0;flying=layup=null;$('turnShade').style.opacity=0;if(started){kickStart=null;soloPitch.leave(1)}spinView=0;leaveWater();if(room.local)endPractice();if(carried)putBack(carried);dunk=null;follow=0;leaveTennis();jumpingOut=false;playerHeight=1.52;setFloor(2);p.copy(start232.point);yaw=start232.yaw;pitch=start232.pitch;vy=0;ground=true;for(let b of [...blocks])if(body(p).intersectsBox(b)){S.remove(b.obj);walls.splice(walls.indexOf(b),1);blocks.splice(blocks.indexOf(b),1)}}beginHunt()
 const instructions='自由探索宿舍与球场，或挑战 232 密钥。'
 function front(){
  closeTravel()
@@ -3051,6 +3389,7 @@ function launch(free){
  say(explore?'233 旁传送门可直达球场　·　一楼可打篮球、网球和踢足球':'按 E 穿越旋涡门，按住 Tab 查看线索')
 }
 function resumeGame(){
+ if(room.id)enableChimes()
  $('multi').hidden=true
  $('intro').innerHTML=explore?'探索模式　·　233 旁传送门可前往宿舍或球场。':'在 2–9 楼按 E 穿越，按住 Tab 查线索。<br>避开死神，解开 232 密钥。'
  running=true;$('menu').style.display='none';$('hud').style.display='block'
@@ -3083,11 +3422,11 @@ if(onCourt()&&e.code==='KeyH'&&explore&&!myDuel()){
 if((room.joined||room.local)&&onCourt()&&duelKey(e.code))return
 if(myDuel()?.ft&&['Space','KeyQ','KeyX','KeyE','KeyR'].includes(e.code))return
 if((room.joined||room.local)&&duelBusy())return
-if(e.code==='KeyE'&&carried&&onCourt()){
- const dir=Number(!!keys.KeyA)-Number(!!keys.KeyD)
- if(dir&&!keys.KeyS)startTrick(true,dir)
- return
+if(carried&&onCourt()&&keys.KeyW&&!keys.KeyS&&!myDuel()?.ft){
+ if(e.code==='KeyD'&&keys.KeyA){startTrick(true,-1);return}
+ if(e.code==='KeyA'&&keys.KeyD){startTrick(true,1);return}
 }
+if(e.code==='KeyC'){toss();return}
 if(e.code==='KeyX'){startTrick(false);return}
 if(trick&&e.code==='Space')stopTrick()
 if(e.code==='KeyQ'&&!trick&&carried&&ground&&chargeStart===null){dribbleSide*=-1;dribble=0;return}
@@ -3095,7 +3434,7 @@ if(e.code==='KeyQ'&&!trick&&carried&&ground&&chargeStart===null){dribbleSide*=-1
 if(e.code==='KeyE'&&onCourt()){focus=null;ballAim();focus?.act();return}
 if(e.code=='KeyR'){if(match.won){stopTrick();reset()}else say('挑战中按 Esc 可重新开局')};if(e.code=='KeyL')lights();if(e.code=='KeyE'&&focus&&!focus.done)focus.act();if(!swimmer.active&&e.code=='Space'&&playerHeight>1.5&&ground&&!inside()&&!onStairs(p)){takeoff.copy(momentum);jumpingOut=balconyJump();vy=jumpingOut?6.18:4.65;ground=false}if('1234'.includes(e.key))hot(+e.key-1)}
 onkeyup=e=>{keys[e.code]=false;if(e.code==='Tab')$('log').hidden=true};
-onmousemove=e=>{if(running&&!layup&&!warp&&pin===null&&!((room.joined||room.local)&&duelBusy())&&(document.pointerLockElement||drag||freeHang())){yaw-=e.movementX*.0026;pitch-=e.movementY*.0026;if(drag)drag.moved=true}}
+onmousemove=e=>{if(running&&!layup&&!trick?.spin&&!warp&&pin===null&&!((room.joined||room.local)&&duelBusy())&&(document.pointerLockElement||drag||freeHang())){yaw-=e.movementX*.0026;pitch-=e.movementY*.0026;if(drag)drag.moved=true}}
 onwheel=e=>{if(running)hot(slot+Math.sign(e.deltaY))}
 oncontextmenu=e=>e.preventDefault();
 const ray=new T.Raycaster(),ghost=new T.LineSegments(new T.EdgesGeometry(geo),new T.LineBasicMaterial({color:0xffdd77}));S.add(ghost);ghost.scale.setScalar(.304);
@@ -3118,7 +3457,7 @@ else if(kd.visible&&C.position.distanceTo(kd.position)<3.3){
 huntAim();ballAim();tennisAim();$('tip').textContent=focus?'[ E ]　'+focus.label:'';
 ghost.visible=!!hit?.obj&&!focus&&!pointed;if(ghost.visible)ghost.position.copy(hit.obj.position);
 return {hit,pt}}
-function build(btn){if(warp||pin!==null)return;let {hit,pt}=aim();if(btn===0){if(hit?.obj){S.remove(hit.obj);walls.splice(walls.indexOf(hit),1);blocks.splice(blocks.indexOf(hit),1)}else if(focus)focus.act();return}
+function build(btn){if(warp||pin!==null)return;let {hit,pt}=aim();if(btn===0){if(hit?.obj){S.remove(hit.obj);walls.splice(walls.indexOf(hit),1);blocks.splice(blocks.indexOf(hit),1)}else if(focus)focus.act();else toss();return}
 if(btn!==2||!hit||blocks.length>=120)return;if(Math.abs(p.x)>2.2||p.z< -3.1||p.z>3.1)return say('请回到寝室内搭建方块');
 let q=pt.clone().addScaledVector(ray.ray.direction,-.003);for(let k of ['x','y','z'])q[k]=(Math.floor(q[k]/.3)+.5)*.3;
 let b=new T.Box3().setFromCenterAndSize(q,new V(.299,.299,.299));
@@ -3232,7 +3571,7 @@ function toggleFlight(){
   const home=flying;flying=null
   const foot=new V(p.x,0,p.z),box=body(foot,1.52)
   const field=p.x>=46&&p.x<141&&p.z> -62&&p.z<39
-  if(!(field||onCourt()||onTennis())||inPool()||walls.some(w=>w.intersectsBox(box))){
+  if(!(field||onCourt()||onTennis()||inT1(p)&&!(p.z< -52&&p.x<4.2&&p.x> -22.3)||inT2(p)&&!(p.z< -32&&p.z> -42.5&&p.x<4.2&&p.x> -22.3)||inMarket(p)&&!(p.x<=-11.2&&p.x>=-13&&p.z>=11&&p.z<=19.6))||inPool()||walls.some(w=>w.intersectsBox(box))){
    if(home.level!==level)setFloor(home.level)
    p.copy(home.point);say('下方不适合降落，已返回起飞点')
   }else{p.y=0;say('已降落')}
@@ -3288,10 +3627,15 @@ desiredVelocity.multiplyScalar(contactSpeed()*pref.pace*(playerHeight<1.51?1.15:
 if(trick?.spin&&ground){
  // Plant across the defender, then accelerate past the outside shoulder.
  const {dir,heading,u,beat}=trick
- const side=Math.sin(Math.PI*Math.min(1,u/.73))
+ const side=Math.sin(Math.PI*Math.min(1,u/.83))-.43*(1-smoothRange(u,0,.19))
  const drive=smoothRange(u,.16,.65)
  desiredVelocity.set(-dir*side*(beat?4.9:3.65),0,-drive*(beat?5.5:key('KeyW')?walkSpeed:1.1))
- desiredVelocity.applyAxisAngle(new V(0,1,0),heading)
+ desiredVelocity.applyAxisAngle(new V(0,1,0),heading+rimTurn(trick)*smoothRange(u,.43,.9))
+ const h=trick.rim
+ if(h){
+  const dist=Math.hypot(h.x-p.x,h.z-p.z)
+  if(dist<1.45)desiredVelocity.multiplyScalar(smoothRange(dist,.78,1.45))
+ }
  coastTime=0
 }
 // Retain sprint velocity through takeoff. Braking is linear and independent of frame rate.
@@ -3392,6 +3736,206 @@ const motes=Array.from({length:11},(_,i)=>{
  const shard=new T.Mesh(new T.OctahedronGeometry(.0026),glint)
  shard.renderOrder=58;crystal.add(shard);return shard
 })
+// Share the impact and seed once. Peers replay the same fixed-step flight and splash.
+const drops=new T.SphereGeometry(1,10,7)
+function glassCut(n){
+ const points=[],colors=[]
+ const rim=Array.from({length:n},(_,i)=>{
+  const a=2*Math.PI*i/n,r=1+.24*Math.cos(5*a+.3)
+  return [Math.cos(a)*r,0,Math.sin(a)*r]
+ })
+ function facet(a,b,c,v){
+  points.push(...a,...b,...c)
+  for(const shade of [v,v*.65,v*1.25])colors.push(shade,shade,shade)
+ }
+ for(let i=0;i<n;i++){
+  const a=rim[i],b=rim[(i+1)%n],c=a.map(x=>x*.82),d=b.map(x=>x*.82)
+  c[1]=d[1]=.21
+  facet(a,b,d,2.3);facet(a,d,c,2.3)
+  facet(c,d,[.2,.38,-.17],i%2?.7:1.65)
+  facet(b,a,[-.12,-.22,.1],i%2?1.4:.48)
+ }
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(points,3))
+ geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ return geo
+}
+const cuts=[glassCut(4),glassCut(5)]
+function enableChimes(){
+ try{chimes??=new AudioContext();if(chimes.state==='suspended')chimes.resume().catch(()=>{})}catch{}
+}
+function chink(atPoint){
+ if(!chimes||chimes.state!=='running')return
+ const dist=atPoint.distanceTo(C.position)
+ if(dist>=26)return
+ const now=chimes.currentTime,out=chimes.createStereoPanner()
+ out.pan.value=T.MathUtils.clamp(C.worldToLocal(atPoint.clone()).x/Math.max(1,dist),-1,1)
+ out.connect(chimes.destination)
+ for(const [i,hz] of [1670,2695,4310,6230,3220,5020,3790,2100,4670,5500].entries()){
+  const at=now+(i<4?0:.014*(i-3)+Math.random()*.03)
+  const tone=chimes.createOscillator(),amp=chimes.createGain()
+  tone.frequency.value=hz*(.97+.06*Math.random())
+  amp.gain.setValueAtTime(.0001,at)
+  amp.gain.exponentialRampToValueAtTime(.052*(1-dist/26)**2/(1+.25*i)+.0001,at+.002)
+  amp.gain.exponentialRampToValueAtTime(.0001,at+.14+Math.random()*.28)
+  tone.connect(amp).connect(out);tone.start(at);tone.stop(at+.44)
+ }
+}
+function gemPath(q,v){
+ const path=[q.clone()]
+ for(let j=0;j<480;j++){
+  v.y-=10/120
+  const old=path.at(-1)
+  q.addScaledVector(v,1/120)
+  let floor=onStairs(q)?.y??(inMarket(q)&&q.y>3.5?3.5:0)
+  for(const w of walls){
+   if(w.isEmpty()||q.x<w.min.x-.045||q.x>w.max.x+.045||q.z<w.min.z-.045||q.z>w.max.z+.045||q.y<w.min.y-.045||q.y>w.max.y+.045)continue
+   if(old.y>=w.max.y+.044&&v.y<0){floor=w.max.y;break}
+   if(old.y<=w.min.y-.044&&v.y>0){q.y=old.y;v.y*=-.45;continue}
+   const axis=old.x<w.min.x-.044||old.x>w.max.x+.044?'x':'z'
+   q[axis]=old[axis];v[axis]*=-.42
+  }
+  path.push(q.clone())
+  if(q.y<=floor+.054&&v.y<0){path.at(-1).y=floor+.039;break}
+ }
+ return path
+}
+function toss(){
+ if(!running||!hand.visible||castDelay||carried||myDuel()||swimmer.active||warp||pin!==null||tennis.bat||inside())return
+ enableChimes()
+ const origin=crystal.getWorldPosition(new V()),v=C.getWorldDirection(new V()).multiplyScalar(5.8)
+ v.y+=2.1
+ const path=gemPath(origin.clone(),v.clone())
+ const packet=['gem',Math.floor(Math.random()*2147483647),slot,level,...origin.toArray(),...v.toArray(),...path.at(-1).toArray(),(path.length-1)/120]
+ spawnGem(packet,path);castDelay=.86
+ if(room.joined)command(...packet)
+}
+function receiveGem({id,a}){
+ if(!room.joined||a[3]!==level)return
+ const mate=room.peers.get(id)
+ if(mate)mate.throwUntil=performance.now()+410
+ spawnGem(a,gemPath(new V().fromArray(a,4),new V().fromArray(a,7)))
+}
+function spawnGem(packet,path){
+ const m=gem.material.clone()
+ m.depthTest=m.depthWrite=true
+ m.uniforms.tint.value.set(colors[packet[2]])
+ const orb=new T.Mesh(gem.geometry,m)
+ orb.position.copy(path[0])
+ const aura=glow.clone();aura.material=glow.material.clone()
+ aura.material.depthTest=true;aura.material.color.copy(m.uniforms.tint.value)
+ aura.scale.setScalar(.32);orb.add(aura)
+ casts.push({orb,aura,path,age:0,level,seed:packet[1],hit:new V().fromArray(packet,10),duration:packet[13]})
+ S.add(orb)
+}
+// Thin fluted sheet thrown outwards during the first third of a second.
+const crownGeo=new T.PlaneGeometry(1,1,80,5)
+const crownPos=crownGeo.attributes.position
+for(let j=0;j<=5;j++)for(let i=0;i<=80;i++){
+ const u=1-j/5,angle=i*Math.PI/40
+ const crest=Math.pow(.5+.5*Math.sin(angle*11+1.2*Math.cos(angle*5)),3)
+ const r=.13+.18*u*u+.06*u*crest
+ crownPos.setXYZ(j*81+i,r*Math.cos(angle),u*(.072+.19*crest+.04*Math.sin(angle*4)),r*Math.sin(angle))
+}
+crownGeo.computeVertexNormals()
+const wetPlane=new T.PlaneGeometry(1.6,1.6)
+function breakGem(a){
+ const {orb,hit}=a
+ chink(hit)
+ orb.visible=false;a.age=0;a.pieces=[]
+ let seed=a.seed
+ const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ const tint=orb.material.uniforms.tint.value
+ const pool=new T.Mesh(wetPlane,new T.ShaderMaterial({
+  transparent:true,depthWrite:false,uniforms:{ink:{value:tint},time:{value:0},phase:{value:rand()*6.28}},
+  vertexShader:`varying vec2 point;void main(){point=(uv-.5)*2.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`varying vec2 point;uniform vec3 ink;uniform float time,phase;
+  void main(){
+   vec2 p=point*vec2(.94,1.13);
+   float a=atan(p.y,p.x)+phase,r=length(p);
+   float size=.53+.064*sin(5.*a)+.038*sin(9.*a)+.027*cos(13.*a)+.019*sin(21.*a);
+   float d=r/size;
+   float edge=smoothstep(.88,.99,d);
+   float wave=pow(max(0.,cos(34.*r-17.*time)),12.)*exp(-2.6*time);
+   float shine=smoothstep(.83,.96,sin(3.*a+2.*r))*(.18+.73*edge);
+   vec3 col=ink*(.52+.52*d)+vec3(.09,.11,.17)+vec3(shine+wave+.28*edge);
+   gl_FragColor=vec4(col,(.77+.18*edge)*(1.-smoothstep(.98,1.,d))*(1.-smoothstep(3.7,5.6,time)));
+   #include <colorspace_fragment>
+  }`
+ }))
+ pool.rotation.x=-Math.PI/2;pool.position.copy(hit);pool.position.y+=.002
+ S.add(pool);a.pool=pool
+ const crown=new T.Mesh(crownGeo,new T.MeshPhongMaterial({color:tint,emissive:tint,emissiveIntensity:.44,shininess:95,specular:0xeeffff,transparent:true,depthWrite:false,side:T.DoubleSide}))
+ crown.position.copy(hit);crown.rotation.y=rand()*6;S.add(crown);a.crown=crown
+ a.batches=[...cuts,drops].map((geo,k)=>{
+  const liquid=k===2,count=liquid?56:12
+  const mat=liquid?new T.MeshPhongMaterial({color:0xffffff,emissive:tint,emissiveIntensity:.33,shininess:58,specular:0xb2fcff,transparent:true,depthWrite:false}):new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,depthWrite:false})
+  const batch=new T.InstancedMesh(geo,mat,count)
+  batch.frustumCulled=false;batch.position.copy(hit);S.add(batch)
+  for(let i=0;i<count;i++){
+   const angle=i*2.4+rand()*.5,speed=.8+rand()*2.28
+   const size=liquid?.006+rand()**2*.028:.035+rand()*.06
+   const obj=new T.Object3D()
+   const height=liquid?1.15+rand()*2.15:1+rand()*1.6
+   a.pieces.push({batch,i,liquid,obj,size,angle,speed,height,twist:rand()*12})
+   batch.setColorAt(i,tint.clone().lerp(gemWhite,liquid?.07+rand()*.15:.15+rand()*.48))
+  }
+  return batch
+ })
+}
+function clearCast(a){
+ S.remove(a.orb);a.orb.material.dispose();a.aura.material.dispose()
+ if(a.pool){S.remove(a.pool,a.crown);a.pool.material.dispose();a.crown.material.dispose()}
+ for(const batch of a.batches||[]){S.remove(batch);batch.dispose();batch.material.dispose()}
+ casts.splice(casts.indexOf(a),1)
+}
+function crystalStep(dt){
+ castDelay=Math.max(0,castDelay-dt)
+ crystal.visible=castDelay<.23
+ crystal.scale.setScalar(smoothRange(.23-castDelay,0,.23))
+ hand.rotation.x+=.43*Math.sin(Math.PI*smoothRange(.86-castDelay,0,.36))
+ for(const a of [...casts]){
+  a.age+=dt
+  if(a.level!==level||a.age>5.6){clearCast(a);continue}
+  if(!a.batches){
+   const u=Math.min(1,a.age/a.duration),f=u*(a.path.length-1),i=Math.floor(f)
+   a.orb.material.uniforms.time.value+=dt
+   a.orb.position.copy(a.path[i]).lerp(a.path[i+1]||a.hit,f-i)
+   a.orb.position.addScaledVector(a.hit.clone().sub(a.path.at(-1)),smoothRange(u,.65,1))
+   if(u<1)continue
+   breakGem(a)
+  }
+  const t=a.age
+  a.crown.visible=t<.36
+  if(a.crown.visible){
+   const r=.36+1.15*smoothRange(t,0,.36)
+   a.crown.scale.set(r,1.25*Math.sin(Math.PI*t/.36),r)
+   a.crown.material.opacity=.83*(1-smoothRange(t,.17,.36))
+  }
+  a.pool.material.uniforms.time.value=t
+  a.pool.scale.setScalar(.06+.94*smoothRange(t,0,.45)+.08*smoothRange(t,.45,2))
+  for(const {batch,i,liquid,obj,size,angle,speed,height,twist} of a.pieces){
+   const end=height/5,flight=Math.min(end,t),bounce=liquid?0:Math.min(end*.32,Math.max(0,t-end))
+   const radius=speed*(flight+.46*bounce)
+   const y=flight*(height-5*flight)+bounce*(.32*height-5*bounce)
+   obj.position.set(Math.sin(angle)*radius,y+(liquid?.006:.31*size),Math.cos(angle)*radius)
+   if(liquid){
+    const land=smoothRange(t,end-.03,end+.09)
+    obj.rotation.set((1-land)*Math.atan2(speed,height-10*flight),angle,0,'YXZ')
+    obj.scale.set(size*(1+.65*land),size*1.85*(1-land)+.004,size*(1.12+1.19*land))
+   }else{
+    const spin=1-smoothRange(t,end,end*1.32)
+    obj.rotation.set((twist+12*t)*spin,angle+twist+flight*6,.18+Math.sin(t*18+twist)*spin,'YXZ')
+    obj.scale.set(size*.63,size,size*1.4)
+   }
+   obj.updateMatrix();batch.setMatrixAt(i,obj.matrix)
+  }
+  for(const b of a.batches){
+   b.material.opacity=.97*(1-smoothRange(t,3.7,5.6))
+   b.instanceMatrix.needsUpdate=true
+  }
+ }
+}
 function floatCrystal(t){
  const moving=keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD
  hand.position.set(Math.min(.38,.21*C.aspect),-.297+(moving?Math.sin(t*10)*.007:0),-.47)
@@ -3480,7 +4024,7 @@ if(running){animateDoors(dt);moveCars(dt);entrances(dt);for(let i=0;i<3;i++)step
 let status=flying?'空格上升 / Shift 下降':playerHeight<1.51?'▼ 下蹲':keys.CapsLock?'» 加速中':'';
 if($('stance').textContent!==status)$('stance').textContent=status;const dip=trick?Math.sin(Math.PI*trick.u)**2:0
 if(trick&&!trick.spin)C.position.y-=dip*.19
-spinCamera(dt);C.updateMatrixWorld();if(!flying)aim();sports(Math.min(.12,frameTime));swimFrame();footballFrame(dt,t);huntTick(Math.min(.3,frameTime),t)}
+spinCamera(dt);C.updateMatrixWorld();crystalStep(dt);if(!flying)aim();sports(Math.min(.12,frameTime));swimFrame();footballFrame(dt,t);huntTick(Math.min(.3,frameTime),t)}
 else {arms.visible=arcPreview.visible=palmBall.visible=bat.visible=serveBall.visible=gripArm.visible=tossArm.visible=false;spirit.visible=ownerTag.visible=spiritTag.visible=false;if(level===2&&!match.lost){C.position.copy(start232.point);C.position.y+=1.44;C.rotation.set(start232.pitch,start232.yaw,0,"YXZ")}ghost.visible=false}
 parts.forEach((g,i)=>g.rotation.set(0,.11*Math.sin(t+i),-.16+.045*Math.sin(t*2+i)));
 stars.forEach(({g,y})=>{g.rotation.y=running?t*1.6:-.4;g.visible=running&&!targets[3+stars.findIndex(a=>a.g===g)].done;g.position.y=y+.052*Math.sin(t*2.6)});

@@ -100,7 +100,8 @@ function sharedBasket(dt){
    m.visible=level===1&&mate?.state?.[0]===1
    if(m.visible){
     const state=mate.state
-    if(state[6]===9||state[6]===10){
+    if(mate.rig.visible){m.position.copy(mate.joints[0])}
+    else if(state[6]===9||state[6]===10){
      trickBall(m.position,state[6]===9,state[7]>=.5?1:-1,state[7]*2%1)
     }else if([2,7,8].includes(state[6])){
      const side=state[6]===7?-1:1
