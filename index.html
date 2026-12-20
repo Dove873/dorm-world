@@ -3445,8 +3445,8 @@ function stopTrick(){
  }
  trick=null;legsView.visible=false
 }
-const gatherStart=.64,gatherPhase=.09,layupRelease=.52
-const jumpSpeed=4.65,jumpGravity=12,spinLead=.165
+const gatherStart=.64,gatherPhase=.13,layupRelease=.52
+const jumpSpeed=4.65,jumpGravity=12,layupGravity=9.5,spinLead=.165
 // Use one clock for the jump and the gather, including the frames before
 // the click. Ease from normal takeoff to 89% over the first 80 ms.
 let finishClock=null
@@ -3487,9 +3487,9 @@ function tickTrick(dt){
    finishClock=Math.max(0,spinLead-left)
    const air=finishTime(finishClock)
    a.u=left>spinLead?gatherPhase*(1-(left-spinLead)/prep)
-      :T.MathUtils.lerp(gatherPhase,layupRelease,air*jumpGravity/jumpSpeed)
-   p.y=air*(jumpSpeed-.5*jumpGravity*air)
-   vy=air>0?jumpSpeed-jumpGravity*air:0
+      :T.MathUtils.lerp(gatherPhase,layupRelease,air*layupGravity/jumpSpeed)
+   p.y=air*(jumpSpeed-.5*layupGravity*air)
+   vy=air>0?jumpSpeed-layupGravity*air:0
    trackRim(a,exit)
   }
  }
@@ -3552,8 +3552,9 @@ function beginLayup(h,finish){
  const toRim=new V(h.x-p.x,0,h.z-p.z),distance=toRim.length()
  // Continue the existing jump, including late clicks during descent.
  layup.time=0
- layup.air=(vy+Math.sqrt(vy*vy+2*jumpGravity*p.y))/jumpGravity
- layup.releaseAt=Math.min(layup.air*.65,Math.max(.145,vy/jumpGravity))
+ layup.gravity=finishClock===null?jumpGravity:layupGravity
+ layup.air=(vy+Math.sqrt(vy*vy+2*layup.gravity*p.y))/layup.gravity
+ layup.releaseAt=Math.min(layup.air*.65,Math.max(.145,vy/layup.gravity))
  layup.phaseStart=layup.u
  layup.launch=p.clone()
  const direction=toRim.normalize()
@@ -3604,8 +3605,8 @@ function layupStep(dt){
  const glide=t*(1+a.brake*(1-t))
  p.x=a.launch.x+a.glide.x*glide
  p.z=a.launch.z+a.glide.z*glide
- p.y=Math.max(0,p.y+dt*(vy-.5*jumpGravity*dt))
- vy-=jumpGravity*dt
+ p.y=Math.max(0,p.y+dt*(vy-.5*a.gravity*dt))
+ vy-=a.gravity*dt
  const {aim,eye}=trackRim(a,p)
  if(!a.released&&a.u>=layupRelease){
   a.released=true;a.ball=carried
@@ -5193,7 +5194,8 @@ for(let k of ['x','z']){
 }
 if(onStairs(p)||trick?.finish)return;
 const airDt=ground?dt:airStep(dt)
-p.y+=airDt*(vy-(onCourt()?.5:1)*jumpGravity*airDt);vy-=jumpGravity*airDt;ground=false
+const gravity=finishClock===null?jumpGravity:layupGravity
+p.y+=airDt*(vy-(onCourt()?.5:1)*gravity*airDt);vy-=gravity*airDt;ground=false
 if(p.y<=0){finishClock=null;p.y=vy=0;ground=true}
 if(p.y>1.74){p.y=1.74;vy=0}
 let playerBox=body(p);for(let w of walls)if(w.intersectsBox(playerBox)){if(vy<0){p.y=w.max.y;ground=true}else p.y=w.min.y-playerHeight-.001;vy=0}
