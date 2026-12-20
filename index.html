@@ -73,9 +73,8 @@ main{max-height:100vh;overflow:auto;padding:20px 12px 22px 0}
 #huntPanel.travelMenu footer{display:flex;position:static;align-items:center;flex-wrap:wrap;gap:10px;color:#b7cde0;font-size:14px;border-top:1px solid #385164;margin:0;padding-top:13px}
 .travelMenu em{color:#fff;font:700 20px monospace}
 @media(max-width:600px){#huntPanel .destinations{gap:5px}.travelMenu .destinations button{font-size:13px}.destinations kbd{margin:0 4px}}
-#turnShade{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse,#06112400 25%,#0611249e 100%)}
 </style><body>
-<div id="turnShade"></div><div id="hud"><div id="roomHud" hidden></div><div id="courtUI" hidden><b id="total"></b><div id="action"></div><div id="meter"><div id="power"></div><div id="sweet"></div></div></div><div id="book"></div><div id="danger"></div><div id="huntPanel" hidden></div><div id="log" hidden></div><div id="stance" style="position:absolute;left:21px;top:128px;color:#96f2dc;font-weight:bold"></div><div id="level">2 F</div><div id="travel"></div><div id="score"></div><div id="help">按住 CapsLock 加速　 Shift 下蹲　 E 开关门 / 互动　 L 开关灯　 R 回到起点　 Z 飞行　 Esc 暂停</div><svg id="aim" width="17" height="17" viewBox="0 0 18 18" style="filter:drop-shadow(0 1px 1px #101427)"><path d="M9 1v5m0 6v5M1 9h5m6 0h5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="9" r="1.1" fill="currentColor"/></svg><div id="tip"></div><div id="msg"></div><div id="bar"></div></div>
+<div id="hud"><div id="roomHud" hidden></div><div id="courtUI" hidden><b id="total"></b><div id="action"></div><div id="meter"><div id="power"></div><div id="sweet"></div></div></div><div id="book"></div><div id="danger"></div><div id="huntPanel" hidden></div><div id="log" hidden></div><div id="stance" style="position:absolute;left:21px;top:128px;color:#96f2dc;font-weight:bold"></div><div id="level">2 F</div><div id="travel"></div><div id="score"></div><div id="help">按住 CapsLock 加速　 Shift 下蹲　 E 开关门 / 互动　 L 开关灯　 R 回到起点　 Z 飞行　 Esc 暂停</div><svg id="aim" width="17" height="17" viewBox="0 0 18 18" style="filter:drop-shadow(0 1px 1px #101427)"><path d="M9 1v5m0 6v5M1 9h5m6 0h5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="9" r="1.1" fill="currentColor"/></svg><div id="tip"></div><div id="msg"></div><div id="bar"></div></div>
 <div id="menu"><button id="tourToggle" aria-label="暂停校园漫游">Ⅱ</button><main><button id=guideOpen><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20"/></svg>更新说明与玩法 <b>1.0 → 2.0</b></button><small>✦　DORM LIFE　 /　 232</small><h1>寝室世界 <span>2.0</span></h1><h2>熄灯之前</h2><p id="intro">在 2–9 楼找旋涡门，按 E 穿越，3 秒内无法移动。<br>按住 Tab 查记录，推算 232 的三位密钥。<br>避开死神，在 232 门前按 E 解锁并进门。</p><div id="choices">
 <button id="free">探索模式 <span>自由穿越 · 无死神</span></button>
 <button id="play">游戏模式 <span>密钥挑战 · 死神追踪</span></button>
@@ -3399,7 +3398,8 @@ function startTrick(spin,dir=keys.KeyA?1:keys.KeyD?-1:dribbleSide){
   trick.turn+=wrapTurn(bearing-trick.turn)
   // The avatar pivots fully. The camera shows the plant and the final turn.
   trick.view=wrapTurn(bearing)
-  trick.cut=!motionPreference.matches&&-dir*trick.view<1.68
+  const arc=motionPreference.matches?1.26:1.76
+  trick.visibleArc=Math.max(arc,-dir*trick.view)
   trick.duration=.68+.31*smoothRange(Math.abs(trick.view),.92,Math.PI)
  }
 }
@@ -3497,40 +3497,14 @@ function spinAngle(){
 function viewTurn(){
  if(!trick?.spin)return 0
  const {u,view,dir}=trick
- // Keep both visible arcs moving in the requested direction.
- if(!trick.cut)return view*smoothRange(u,0,1)
- return u<.46 ? -dir*.94*smoothRange(u,0,.54) : view+dir*.81*smoothRange(1-u,0,.62)
-}
-// Carry the outgoing image across the brief cut without rendering a rear sweep.
-const pivotFrame=document.createElement('canvas')
-pivotFrame.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;display:none'
-$('turnShade').before(pivotFrame)
-function pivotFade(){
- const active=running&&trick?.cut
- const u=active?trick.u:0
- if(active&&u>=.36&&u<.46){
-  const src=R.domElement
-  pivotFrame.width=Math.min(960,src.width)
-  pivotFrame.height=Math.round(pivotFrame.width*src.height/src.width)
-  pivotFrame.getContext('2d').drawImage(src,0,0,pivotFrame.width,pivotFrame.height)
-  trick.captured=true
- }
- const style=pivotFrame.style
- if(!active||!trick.captured||u<.46||u>=.62){
-  if(style.display!=='none')style.display='none'
-  return
- }
- const t=(u-.46)/.16
- style.display='block'
- style.opacity=1-ease(t)
- style.transform='scale(1.18) translateX('+(-trick.dir*t*7)+'%)'
- style.filter='blur('+(2+6*t)+'px)'
+ // Skip the rear view at peak angular speed. Both sides of the cut
+ // share the same angular velocity and use the live first-person camera.
+ const progress=ease(u),sweep=-dir*trick.visibleArc
+ return u<.5?sweep*progress:view-sweep*(1-progress)
 }
 function spinCamera(){
- const angle=viewTurn()
- if(trick?.spin||spinView)$('turnShade').style.opacity=trick?.spin&&!motionPreference.matches ? .42*Math.sin(trick.u*Math.PI)**2 : 0
- spinView=angle
- C.rotation.set(pitch,yaw+angle,0,'YXZ')
+ spinView=viewTurn()
+ C.rotation.set(pitch,yaw+spinView,0,'YXZ')
 }
 // Decide from the unassisted crosshair before the finishing camera moves.
 function bankAim(h,at,heading){
@@ -4192,7 +4166,7 @@ function setFloor(n,car=null){
 const start232={point:new V(.018,0,-7.333),yaw:Math.PI,pitch:-.077};
 const casts=[]
 let chimes,castDelay=0
-function reset(){casts.slice().forEach(clearCast);castDelay=0;flying=layup=null;$('turnShade').style.opacity=0;if(started){kickStart=null;soloPitch.leave(1)}spinView=0;leaveWater();if(room.local)endPractice();if(carried)putBack(carried);dunk=null;follow=0;leaveTennis();jumpingOut=false;playerHeight=1.52;setFloor(2);p.copy(start232.point);yaw=start232.yaw;pitch=start232.pitch;vy=0;ground=true;for(let b of [...blocks])if(body(p).intersectsBox(b)){S.remove(b.obj);walls.splice(walls.indexOf(b),1);blocks.splice(blocks.indexOf(b),1)}}beginHunt()
+function reset(){casts.slice().forEach(clearCast);castDelay=0;flying=layup=null;if(started){kickStart=null;soloPitch.leave(1)}spinView=0;leaveWater();if(room.local)endPractice();if(carried)putBack(carried);dunk=null;follow=0;leaveTennis();jumpingOut=false;playerHeight=1.52;setFloor(2);p.copy(start232.point);yaw=start232.yaw;pitch=start232.pitch;vy=0;ground=true;for(let b of [...blocks])if(body(p).intersectsBox(b)){S.remove(b.obj);walls.splice(walls.indexOf(b),1);blocks.splice(blocks.indexOf(b),1)}}beginHunt()
 const instructions='自由探索宿舍与球场，或挑战 232 密钥。'
 function front(){
  closeTravel()
@@ -5570,7 +5544,6 @@ for(let i=0;i<4&&pendingSigns.length;i++)pendingSigns.pop()(level)
 onlineFrame(dt,t);waterTime.value=t;climate(t);skyMat.uniforms.time.value=t
 if(!started&&!running)renderTour(dt)
 else R.render(S,C)
-pivotFade()
 requestAnimationFrame(draw)}requestAnimationFrame(draw)
 </script></body></html>
 
