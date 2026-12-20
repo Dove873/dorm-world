@@ -3387,20 +3387,14 @@ function startTrick(spin,dir=keys.KeyA?1:keys.KeyD?-1:dribbleSide){
  const rim=spin&&spinTarget()
  trick={rim,spin,from:spin?dir:dribbleSide,dir,time:0,u:0,heading:yaw,beat:spin&&contactSpeed()<.91}
  if(spin){
-  // Choose the equivalent bearing closest to the requested pivot, once.
-  // Keep it unwrapped as the player's position and the rim bearing change.
   trick.route=spinRoute(rim,dir,trick.beat)
-  const preferred=-dir*1.25*Math.PI
-  trick.turn=preferred+wrapTurn(rimTurn(trick)-preferred)
-  // Aim for the planned exit, correcting only for actual collision displacement.
-  const exit=trick.route(1)
-  const bearing=rimTurn(trick,exit)
-  trick.turn+=wrapTurn(bearing-trick.turn)
-  // The avatar pivots fully. The camera shows the plant and the final turn.
-  trick.view=wrapTurn(bearing)
-  const arc=motionPreference.matches?1.26:1.76
-  trick.visibleArc=Math.max(arc,-dir*trick.view)
-  trick.duration=.68+.31*smoothRange(Math.abs(trick.view),.92,Math.PI)
+  // Choose the exit bearing once, unwrapped in the requested direction.
+  // A shallow correction alone would look like a sidestep.
+  const bearing=rimTurn(trick,trick.route(1))
+  const arc=T.MathUtils.euclideanModulo(-dir*bearing,2*Math.PI)
+  trick.turn=-dir*(arc<Math.PI/3?arc+2*Math.PI:arc)
+  trick.angle=0
+  trick.duration=Math.max(.74,.33+.117*Math.abs(trick.turn))*(motionPreference.matches?1.18:1)
  }
 }
 // Resolve the exit against the basket, independently of the camera's plant angle.
@@ -3443,7 +3437,7 @@ function wrapTurn(a){return Math.atan2(Math.sin(a),Math.cos(a))}
 function stopTrick(){
  if(trick){
   if(trick.spin){
-   yaw=trick.heading+viewTurn()
+   yaw=trick.heading+spinAngle()
    if(p.y>0)ground=false
   }
   dribbleSide=trick.u>=.5?-trick.from:trick.from
@@ -3452,22 +3446,41 @@ function stopTrick(){
  trick=null;legsView.visible=false
 }
 const gatherStart=.64,finishPhase=.16,layupRelease=.52
-const jumpSpeed=4.65,jumpGravity=12,spinLead=.038
+const jumpSpeed=4.65,jumpGravity=12,spinLead=.042
+// Use one clock for the jump and the gather, including the frames before
+// the click. Ease from normal takeoff to 89% over the first 80 ms.
+let finishClock=null
+function finishTime(seconds){
+ const ramp=.08,t=Math.min(1,seconds/ramp)
+ return .89*seconds+.11*ramp*(t-t**3+.5*t**4)
+}
+function airStep(dt){
+ if(finishClock===null)return dt
+ const before=finishTime(finishClock)
+ finishClock+=dt
+ return finishTime(finishClock)-before
+}
 function tickTrick(dt){
  if(!trick)return
+ const previous=trick.u
  trick.time+=dt;trick.u=Math.min(1,trick.time/(trick.duration||.56))
  if(!onCourt()||!ground||!carried)return stopTrick()
  if(trick.spin){
   const exit=trick.route(1).sub(trick.route(trick.travel||0)).add(p)
   const bearing=rimTurn(trick,exit)
   trick.turn+=wrapTurn(bearing-trick.turn)
-  trick.view+=wrapTurn(bearing-trick.view)
+  // Apply exit corrections only to the remaining sweep. The smoothstep
+  // speed peaks at mid-turn and reaches zero at the basket.
+  const remaining=1-ease(previous)
+  const fraction=trick.u===1?1:(ease(trick.u)-ease(previous))/remaining
+  trick.angle+=fraction*(trick.turn-trick.angle)
   // Gather on the last step. Predict the actual exit including wall sliding.
   if(trick.u>=gatherStart&&canFinish(trick.rim,exit)){
-   const a=trick.finish??=makeLayup(trick.rim,exit,trick.heading+trick.view)
+   const a=trick.finish??=makeLayup(trick.rim,exit,trick.heading+trick.turn)
    // Gather first, then take off just before the pivot finishes.
    a.u=finishPhase*(trick.u-gatherStart)/(1-gatherStart)
-   const air=Math.max(0,spinLead-(1-trick.u)*trick.duration)
+   finishClock=Math.max(0,spinLead-(1-trick.u)*trick.duration)
+   const air=finishTime(finishClock)
    p.y=air*(jumpSpeed-.5*jumpGravity*air)
    vy=air>0?jumpSpeed-jumpGravity*air:0
    trackRim(a,exit)
@@ -3486,24 +3499,10 @@ function rimTurn({rim,heading},at=p){
  return Math.atan2(at.x-rim.x,at.z-rim.z)-heading
 }
 function spinAngle(){
- if(!trick?.spin)return 0
- const {u,turn}=trick
- // Ease in and out, with a constant-speed middle. The final bearing is
- // already aligned with the drive; no camera correction on release.
- const ramp=.21
- const eased=u<ramp?u*u/(2*ramp):u>1-ramp?1-ramp-(1-u)**2/(2*ramp):u-ramp/2
- return turn*eased/(1-ramp)
-}
-function viewTurn(){
- if(!trick?.spin)return 0
- const {u,view,dir}=trick
- // Skip the rear view at peak angular speed. Both sides of the cut
- // share the same angular velocity and use the live first-person camera.
- const progress=ease(u),sweep=-dir*trick.visibleArc
- return u<.5?sweep*progress:view-sweep*(1-progress)
+ return trick?.spin?trick.angle:0
 }
 function spinCamera(){
- spinView=viewTurn()
+ spinView=spinAngle()
  C.rotation.set(pitch,yaw+spinView,0,'YXZ')
 }
 // Decide from the unassisted crosshair before the finishing camera moves.
@@ -3588,6 +3587,7 @@ function layupStep(dt){
  const a=layup,h=a.h
  if(!carried&&!a.released){layup=null;return}
  // Only retime the arm pose. The camera follows the player's ballistic arc.
+ dt=airStep(dt)
  a.time=Math.min(a.air,a.time+dt)
  const t=a.time/Math.max(.000001,a.air)
  a.u=a.time<a.releaseAt
@@ -3611,7 +3611,7 @@ function layupStep(dt){
   const track=Math.atan2(q.y-eye,Math.max(.45,Math.hypot(q.x-p.x,q.z-p.z)))
   pitch+=T.MathUtils.clamp(track-aim,-.42,.42)*.54*smoothRange(a.u,layupRelease,.68)*(1-smoothRange(a.u,.72,1))
  }
- if(a.time>=a.air){layup=null;p.y=vy=0;ground=true;follow=0}
+ if(a.time>=a.air){finishClock=null;layup=null;p.y=vy=0;ground=true;follow=0}
 }
 function layupPose(ball,a=layup,blend=1){
  const {side,u}=a,roll=smoothRange(u,.38,.68),down=smoothRange(u,.735,1)
@@ -4948,7 +4948,12 @@ if(trick&&e.code==='Space')stopTrick()
 if(e.code==='KeyQ'&&!trick&&carried&&ground&&chargeStart===null){dribbleSide*=-1;dribble=0;return}
 // Resolve the pickup against the current position, including the first frame after travel.
 if(e.code==='KeyE'&&onCourt()){focus=null;ballAim();focus?.act();return}
-if(e.code=='KeyR'){if(match.won){stopTrick();reset()}else say('挑战中按 Esc 可重新开局')};if(e.code=='KeyL')lights();if(e.code=='KeyE'&&focus&&!focus.done)focus.act();if(!swimmer.active&&e.code=='Space'&&playerHeight>1.5&&ground&&!inside()&&!onStairs(p)){sprintJump=sprintingWithBall();takeoff.copy(momentum);jumpingOut=balconyJump();vy=jumpingOut?6.18:jumpSpeed;ground=false}if('1234'.includes(e.key))hot(+e.key-1)}
+if(e.code=='KeyR'){if(match.won){stopTrick();reset()}else say('挑战中按 Esc 可重新开局')};if(e.code=='KeyL')lights();if(e.code=='KeyE'&&focus&&!focus.done)focus.act();if(!swimmer.active&&e.code=='Space'&&playerHeight>1.5&&ground&&!inside()&&!onStairs(p)){sprintJump=sprintingWithBall();takeoff.copy(momentum);
+finishClock=carried&&!sprintJump&&onCourt()&&playableHoops().some(h=>{
+ const ahead=p.clone().addScaledVector(takeoff,.4)
+ return canFinish(h,p)||canFinish(h,ahead)
+})?0:null;
+jumpingOut=balconyJump();vy=jumpingOut?6.18:jumpSpeed;ground=false}if('1234'.includes(e.key))hot(+e.key-1)}
 onkeyup=e=>{keys[e.code]=false;if(e.code==='Tab')$('log').hidden=true};
 onmousemove=e=>{if(running&&!layup&&!trick?.spin&&!warp&&pin===null&&!((room.joined||room.local)&&duelBusy())&&(document.pointerLockElement||drag||freeHang())){yaw-=e.movementX*.0026;pitch-=e.movementY*.0026;if(drag)drag.moved=true}}
 onwheel=e=>{if(running)hot(slot+Math.sign(e.deltaY))}
@@ -5180,7 +5185,9 @@ for(let k of ['x','z']){
  if(after||before){p.y=after?after.y:0;vy=0;ground=true}
 }
 if(onStairs(p)||trick?.finish)return;
-p.y+=dt*(vy-(onCourt()?.5:1)*jumpGravity*dt);vy-=jumpGravity*dt;ground=false;if(p.y<=0){p.y=vy=0;ground=true}
+const airDt=ground?dt:airStep(dt)
+p.y+=airDt*(vy-(onCourt()?.5:1)*jumpGravity*airDt);vy-=jumpGravity*airDt;ground=false
+if(p.y<=0){finishClock=null;p.y=vy=0;ground=true}
 if(p.y>1.74){p.y=1.74;vy=0}
 let playerBox=body(p);for(let w of walls)if(w.intersectsBox(playerBox)){if(vy<0){p.y=w.max.y;ground=true}else p.y=w.min.y-playerHeight-.001;vy=0}
 }
