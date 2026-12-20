@@ -3399,6 +3399,7 @@ function startTrick(spin,dir=keys.KeyA?1:keys.KeyD?-1:dribbleSide){
   trick.turn+=wrapTurn(bearing-trick.turn)
   // The avatar pivots fully. The camera shows the plant and the final turn.
   trick.view=wrapTurn(bearing)
+  trick.cut=!motionPreference.matches&&-dir*trick.view<1.68
   trick.duration=.68+.31*smoothRange(Math.abs(trick.view),.92,Math.PI)
  }
 }
@@ -3495,14 +3496,34 @@ function spinAngle(){
 function viewTurn(){
  if(!trick?.spin)return 0
  const {u,view,dir}=trick
- // Show the shoulders turning into and out of the pivot. Skip the rear panorama.
- const pivot=-dir,aligned=view*pivot
- const strength=(motionPreference.matches?.36:1)*(1-smoothRange(Math.abs(view),1,2.9))
- const lead=.33*strength,tail=.24*strength
- const drive=smoothRange(u,0,1)
- if(aligned>=lead+tail)return view*drive
- const middle=smoothRange(u,.22,.78)
- return view*drive+pivot*(lead*smoothRange(u,0,.29)-(lead+tail)*middle+tail*smoothRange(u,.71,1))*(1-smoothRange(aligned,0,lead+tail+.001))
+ // Keep both visible arcs moving in the requested direction.
+ if(!trick.cut)return view*smoothRange(u,0,1)
+ return u<.46 ? -dir*.94*smoothRange(u,0,.54) : view+dir*.81*smoothRange(1-u,0,.62)
+}
+// Carry the outgoing image across the brief cut without rendering a rear sweep.
+const pivotFrame=document.createElement('canvas')
+pivotFrame.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;display:none'
+$('turnShade').before(pivotFrame)
+function pivotFade(){
+ const active=running&&trick?.cut
+ const u=active?trick.u:0
+ if(active&&u>=.36&&u<.46){
+  const src=R.domElement
+  pivotFrame.width=Math.min(960,src.width)
+  pivotFrame.height=Math.round(pivotFrame.width*src.height/src.width)
+  pivotFrame.getContext('2d').drawImage(src,0,0,pivotFrame.width,pivotFrame.height)
+  trick.captured=true
+ }
+ const style=pivotFrame.style
+ if(!active||!trick.captured||u<.46||u>=.62){
+  if(style.display!=='none')style.display='none'
+  return
+ }
+ const t=(u-.46)/.16
+ style.display='block'
+ style.opacity=1-ease(t)
+ style.transform='scale(1.18) translateX('+(-trick.dir*t*7)+'%)'
+ style.filter='blur('+(2+6*t)+'px)'
 }
 function spinCamera(){
  const angle=viewTurn()
@@ -5536,6 +5557,7 @@ for(let i=0;i<4&&pendingSigns.length;i++)pendingSigns.pop()(level)
 onlineFrame(dt,t);waterTime.value=t;climate(t);skyMat.uniforms.time.value=t
 if(!started&&!running)renderTour(dt)
 else R.render(S,C)
+pivotFade()
 requestAnimationFrame(draw)}requestAnimationFrame(draw)
 </script></body></html>
 
