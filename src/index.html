@@ -189,7 +189,7 @@ const book=[
 ['游戏模式','游戏模式 · 熄灯之前','寻找旋涡门|在 2–9 楼寻找旋涡门，按 E 穿越。等待的 3 秒内无法移动，先确认死神离你够远。','推算密钥|按住 Tab 查看穿越记录，推算本局 232 寝室的三位密钥。','逃回 232|回到二楼，在 232 门前按 E 输入密钥，回车确认，进门才算成功。'],
 ['游戏模式','多人联机 · 2–4 人','创建房间|输入昵称，创建房间，复制邀请链接发给同学，再进入 T3 大厅。','加入同学|打开邀请链接或输入 8 位房间码。坐电梯时先等大家进来，再由一人选层。','结束联机|按 Esc 可复制邀请链接或离开房间。最后一人离开时房间关闭。'],
 ['场景玩法','T3 宿舍楼','楼层之间|对准电梯按钮按 E 呼梯，进轿厢后按数字键选层。也可以沿楼梯走到半层平台再转弯。','二楼传送门|探索或联机时，在 233 旁按 E，点击场地图或按 B、T、F。去寝室则输入三位房号并回车。','一楼出口|经过闸机从正门出楼，沿灰路前往球场。正门直走到 T2 林荫道，外卖架旁出口通往兴安商业城。'],
-['场景玩法','篮球场 · 持球进攻','投篮与传球|按 E 捡球。短按左键传球，长按看虚线轨迹，蓄力进入绿色区松手。','过人上篮|Q 换手，X 胯下。按住 W+A 再按 D 右转，按住 W+D 再按 A 左转。转完在篮筐前 2.8 米内自动上篮。','飞身扣篮|按 CapsLock 助跑，空格起跳，靠近篮筐按左键扣篮。持续按住挂筐，松手落地。','basket.jpg'],
+['场景玩法','篮球场 · 持球进攻','投篮与传球|按 E 捡球。短按左键传球，长按看虚线轨迹，蓄力进入绿色区松手。','过人上篮|Q 换手，X 胯下。按住 W+A 再按 D 逆时针转 225°，按住 W+D 再按 A 顺时针转 225°。转完在篮筐前 2.8 米内自动上篮。','飞身扣篮|按 CapsLock 助跑，空格起跳，靠近篮筐按左键扣篮。持续按住挂筐，松手落地。','basket.jpg'],
 ['场景玩法','篮球场 · 单挑与防守','发起单挑|按 H 挑战阿橙，或对准同场同学按 G 邀请。Y 接受，N 拒绝或退出。先得 11 分获胜，进球换发。','防守时机|球接近地面时按左键抢断，空格起跳封盖，E 抢篮板。贴防时横移，避免一直向前顶人。','犯规处罚|推人或阻挡由进攻方重新开球。打手罚两球，每次按住左键蓄力，在绿区松手。','basket.jpg'],
 ['场景玩法','网球场 · 底线对打','准备|走到底线附近，按 E 拿拍，再按 E 拿球。单人可以和人机练习。','发球与接球|面向球网按左键发球。看准来球，移动到球旁再按左键挥拍。','联机对打|同学在同一片场地另一端拿拍。得分方获得下一次发球权，离开场地退出。','tennis.jpg'],
 ['场景玩法','足球场 · 三球决胜','加入比赛|按 E 加入自由赛，联机自动分队。空场按 H 挑战人机阿锋。','带球与射门|靠近足球自动带球。鼠标瞄准，轻点左键传球，按住蓄力后松开射门。蓝方攻橙门。','抢断与开球|靠近并面向球按左键抢断。进球后中圈开球，先入 3 球获胜。按 N 退出。','football.jpg'],
@@ -2742,6 +2742,7 @@ function startTrick(spin,dir=keys.KeyA?1:keys.KeyD?-1:dribbleSide){
 }
 function stopTrick(){
  if(trick){
+  if(trick.spin)yaw=trick.heading+spinAngle()
   dribbleSide=trick.u>=.5?-trick.from:trick.from
   handOffset=dribbleSide;dribble=.5
  }
@@ -2753,7 +2754,6 @@ function tickTrick(dt){
  if(!onCourt()||!ground||!carried)return stopTrick()
  if(trick.u===1){
   const spin=trick.spin
-  if(spin)yaw=trick.heading+rimTurn(trick)
   stopTrick()
   if(spin&&carried)beginLayup()
  }
@@ -2766,17 +2766,13 @@ function rimTurn({rim,heading}){
 function spinAngle(){
  if(!trick?.spin)return 0
  const {u,dir}=trick
- // Plant diagonally, reverse pivot through 225 degrees, then square up.
- const body=dir*(-Math.PI/4*smoothRange(u,0,.14)+Math.PI*1.25*smoothRange(u,.14,.73))
- return T.MathUtils.lerp(body,rimTurn(trick),smoothRange(u,.73,1))
+ // dir encodes the planting hand (-1 left). Positive Three.js yaw turns left.
+ // Keep the sweep unwrapped so 225 degrees never becomes the opposite 135.
+ const progress=u-Math.sin(2*Math.PI*u)*.78/(2*Math.PI)
+ return -dir*(5*Math.PI/4)*progress
 }
 function spinCamera(){
- let angle=0
- if(trick?.spin){
-  const {u,dir}=trick
-  const peek=dir*(-.22*smoothRange(u,0,.14)+2.18*smoothRange(u,.11,.6))
-  angle=T.MathUtils.lerp(peek,rimTurn(trick),smoothRange(u,.56,1))
- }
+ const angle=spinAngle()
  if(angle||spinView)$('turnShade').style.opacity=trick?.spin ? .68*Math.sin(trick.u*Math.PI)**2 : 0
  spinView=angle
  C.rotation.set(pitch,yaw+angle,0,'YXZ')
@@ -2784,7 +2780,7 @@ function spinCamera(){
 function beginLayup(){
  const h=playableHoops().find(h=>Math.hypot(h.x-p.x,h.z-p.z)<=2.8&&(h.z-p.z)*h.s>=-.1)
  if(!h)return
- layup={h,u:0,pitch,side:dribbleSide}
+ layup={h,u:0,pitch,side:dribbleSide,heading:yaw,align:rimTurn({rim:h,heading:yaw})}
  ground=false;vy=0;momentum.set(0,0,0);takeoff.set(0,0,0)
 }
 function scoop(a){
@@ -2794,7 +2790,11 @@ function scoop(a){
 function layupStep(dt){
  const a=layup,h=a.h
  if(!carried&&!a.released){layup=null;return}
- a.u=Math.min(1,a.u+dt/1.06)
+ // Only a close finish gets a separate gather to face the rim.
+ const gatherTime=Math.abs(a.align)*.19
+ a.elapsed=(a.elapsed||0)+dt
+ yaw=a.heading+a.align*smoothRange(a.elapsed,0,Math.max(.01,gatherTime+.24))
+ a.u=T.MathUtils.clamp((a.elapsed-gatherTime)/1.06,0,1)
  p.y=.69*Math.sin(Math.PI*Math.min(1,a.u/.91))
  const dist=Math.hypot(h.x-p.x,h.z-p.z),eye=p.y+playerHeight-.08
  const aim=Math.atan2(rimY+.15-eye,Math.max(.6,dist))
@@ -3143,9 +3143,9 @@ function sports(dt){
   if(carried&&!dunk){
    let {ideal,green}=launchPlan()
    $('power').style.background=green?'#72ffc1':'#ffb347'
-   $('action').textContent=chargeStart!==null?(green?'现在松手！':ideal===null?'对准篮筐 · 松手出球':'蓄力到绿色区松手'):nearRim()?(ground?'空格起跳 → 左键扣篮 · 按住挂筐':'左键飞身扣篮！'):'Q 换手 · X 胯下 · WA → D / WD → A 转身 · 左键传球 / 蓄力'
+   $('action').textContent=chargeStart!==null?(green?'现在松手！':ideal===null?'对准篮筐 · 松手出球':'蓄力到绿色区松手'):nearRim()?(ground?'空格起跳 → 左键扣篮 · 按住挂筐':'左键飞身扣篮！'):'Q 换手 · X 胯下 · WA → D ↺ / WD → A ↻ · 左键传球 / 蓄力'
    if(layup)$('action').textContent='转身上篮'
-   if(trick)$('action').textContent=trick.spin?'转身换手':'胯下换手'
+   if(trick)$('action').textContent=trick.spin?(trick.dir<0?'↺ 逆时针转身 225°':'↻ 顺时针转身 225°'):'胯下换手'
    $('sweet').hidden=ideal===null
    $('sweet').style.left=ideal*100+'%'
    $('power').style.width=power()*100+'%'
@@ -3618,7 +3618,7 @@ function step(dt){if(warp||pin!==null)return;
  const desired=duck?Math.max(.95,playerHeight-dt*3.8):Math.min(1.52,playerHeight+dt*3.8)
  if(desired<=playerHeight)playerHeight=desired
  else{const taller=body(p,desired);if(!walls.some(w=>w.intersectsBox(taller)))playerHeight=desired}
-let key=k=>+!!keys[k];yaw+=(key('ArrowLeft')-key('ArrowRight'))*dt*2;pitch=T.MathUtils.clamp(pitch+(key('ArrowUp')-key('ArrowDown'))*dt*1.6,-1.53,1.53)
+let key=k=>+!!keys[k];if(!trick?.spin)yaw+=(key('ArrowLeft')-key('ArrowRight'))*dt*2;pitch=T.MathUtils.clamp(pitch+(key('ArrowUp')-key('ArrowDown'))*dt*1.6,-1.53,1.53)
 const car=inside()
 if(car&&(car.phase==='ride'||car.phase==='closing')){momentum.set(0,0,0);return}
 const desiredVelocity=new V(key('KeyD')-key('KeyA'),0,key('KeyS')-key('KeyW')).normalize().applyAxisAngle(new V(0,1,0),yaw)
@@ -4023,7 +4023,7 @@ hand.visible=running;if(running)floatCrystal(t)
 if(running){animateDoors(dt);moveCars(dt);entrances(dt);for(let i=0;i<3;i++)step(dt/3);tickTrick(dt);updateEye(dt);
 let status=flying?'空格上升 / Shift 下降':playerHeight<1.51?'▼ 下蹲':keys.CapsLock?'» 加速中':'';
 if($('stance').textContent!==status)$('stance').textContent=status;const dip=trick?Math.sin(Math.PI*trick.u)**2:0
-if(trick&&!trick.spin)C.position.y-=dip*.19
+if(trick)C.position.y-=dip*(trick.spin?.075:.19)
 spinCamera(dt);C.updateMatrixWorld();crystalStep(dt);if(!flying)aim();sports(Math.min(.12,frameTime));swimFrame();footballFrame(dt,t);huntTick(Math.min(.3,frameTime),t)}
 else {arms.visible=arcPreview.visible=palmBall.visible=bat.visible=serveBall.visible=gripArm.visible=tossArm.visible=false;spirit.visible=ownerTag.visible=spiritTag.visible=false;if(level===2&&!match.lost){C.position.copy(start232.point);C.position.y+=1.44;C.rotation.set(start232.pitch,start232.yaw,0,"YXZ")}ghost.visible=false}
 parts.forEach((g,i)=>g.rotation.set(0,.11*Math.sin(t+i),-.16+.045*Math.sin(t*2+i)));
