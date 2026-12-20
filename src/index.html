@@ -2753,7 +2753,7 @@ function startTrick(spin,dir=keys.KeyA?1:keys.KeyD?-1:dribbleSide){
   const exit=trick.route(1)
   const bearing=rimTurn(trick,exit)
   trick.turn+=wrapTurn(bearing-trick.turn)
-  // The avatar pivots fully. The view takes the shortest path to the exit.
+  // The avatar pivots fully. The camera shows the plant and the final turn.
   trick.view=wrapTurn(bearing)
   trick.duration=.68+.31*smoothRange(Math.abs(trick.view),.92,Math.PI)
  }
@@ -2806,7 +2806,7 @@ function stopTrick(){
  }
  trick=null;legsView.visible=false
 }
-const gatherStart=.64,finishPhase=.18,layupDuration=1.06
+const gatherStart=.64,finishPhase=.16,layupDuration=1.29,layupRelease=.52
 function tickTrick(dt){
  if(!trick)return
  trick.time+=dt;trick.u=Math.min(1,trick.time/(trick.duration||.56))
@@ -2851,13 +2851,18 @@ function spinAngle(){
 function viewTurn(){
  if(!trick?.spin)return 0
  const {u,view,dir}=trick
- // Keep the horizon level. Hint at the pivot only when the rim is already ahead.
- const cue=motionPreference.matches?0:-dir*.078*(1-smoothRange(Math.abs(view),.01,.15))
- return view*smoothRange(u,0,1)+cue*Math.sin(Math.PI*u)**2
+ // Show the shoulders turning into and out of the pivot. Skip the rear panorama.
+ const pivot=-dir,aligned=view*pivot
+ const strength=(motionPreference.matches?.36:1)*(1-smoothRange(Math.abs(view),1,2.9))
+ const lead=.33*strength,tail=.24*strength
+ const drive=smoothRange(u,0,1)
+ if(aligned>=lead+tail)return view*drive
+ const middle=smoothRange(u,.22,.78)
+ return view*drive+pivot*(lead*smoothRange(u,0,.29)-(lead+tail)*middle+tail*smoothRange(u,.71,1))*(1-smoothRange(aligned,0,lead+tail+.001))
 }
 function spinCamera(){
  const angle=viewTurn()
- if(angle||spinView)$('turnShade').style.opacity=trick?.spin&&!motionPreference.matches ? .42*Math.sin(trick.u*Math.PI)**2 : 0
+ if(trick?.spin||spinView)$('turnShade').style.opacity=trick?.spin&&!motionPreference.matches ? .42*Math.sin(trick.u*Math.PI)**2 : 0
  spinView=angle
  C.rotation.set(pitch,yaw+angle,0,'YXZ')
 }
@@ -2890,19 +2895,27 @@ function canFinish(h,at){
 function makeLayup(h,at,heading){
  const bank=bankAim(h,at,heading)
  const side=bank||Math.sign((h.x-at.x)*h.s)||dribbleSide
- return {h,u:0,pitch,side,bank:!!bank,fromY:p.y,heading,turn:wrapTurn(Math.atan2(at.x-h.x,at.z-h.z)-heading)}
+ const origin=palmBall.visible?palmBall.position.clone():new V(side*.25,-.15,-.54)
+ const armsFrom=armSamples.map(row=>row.map(v=>v.clone()))
+ return {h,u:0,pitch,side,origin,armsFrom,up:Math.max(0,vy),bank:!!bank,fromY:p.y,heading,turn:wrapTurn(Math.atan2(at.x-h.x,at.z-h.z)-heading)}
 }
 function beginLayup(h,finish){
  if(!canFinish(h,p))return
  layup=finish||makeLayup(h,p,yaw)
  if(finish){layup.heading=yaw;layup.turn=0}
+ const toRim=new V(h.x-p.x,0,h.z-p.z),distance=toRim.length()
+ layup.launch=p.clone()
+ layup.glide=toRim.normalize().multiplyScalar(T.MathUtils.clamp(distance-1.04,0,.76))
+ layup.glideStart=layup.u
  chargeStart=null
  ground=false;vy=0;momentum.set(0,0,0);takeoff.set(0,0,0)
 }
 function scoop(a){
- const t=smoothRange(a.u,0,.49)
- const reach=a.bank?.23:.15
- return new V(a.side*T.MathUtils.lerp(.335,reach,t),-.46+(a.bank?.69:.62)*t,-.51-.24*t)
+ const t=Math.min(1,a.u/layupRelease)
+ const dist=Math.hypot(a.h.x-p.x,a.h.z-p.z)
+ const reach=Math.min(.82,Math.max(.42,dist*.86))
+ const target=new V(a.side*(a.bank?.22:.155),a.bank?.286:.245,-reach)
+ return a.origin.clone().lerp(target,t*(1.52-.52*t))
 }
 function layupVelocity(start,h,useGlass){
  // The centre of the ball hits the glass 0.16 m before the board.
@@ -2917,8 +2930,9 @@ function layupVelocity(start,h,useGlass){
  return new V((h.x-start.x)/time,up,(targetZ-start.z)/time)
 }
 function layupHeight(a){
- const rise=smoothRange(a.u,0,.46)
- return T.MathUtils.lerp(a.fromY,Math.max(.69,a.fromY+.06),rise)*(1-smoothRange(a.u,.46,.91))
+ const t=Math.min(1,a.u/.51),height=Math.max(1.05,a.fromY+.09)
+ const speed=Math.min(2.5*(height-a.fromY),a.up*.51*layupDuration)
+ return (T.MathUtils.lerp(a.fromY,height,ease(t))+speed*t*(1-t)**2)*(1-smoothRange(a.u,.51,1))
 }
 function trackRim(a,at){
  const dist=Math.hypot(a.h.x-at.x,a.h.z-at.z),eye=p.y+playerHeight-.08
@@ -2931,9 +2945,10 @@ function layupStep(dt){
  if(!carried&&!a.released){layup=null;return}
  a.u=Math.min(1,a.u+dt/layupDuration)
  yaw=a.heading+a.turn*smoothRange(a.u,0,.43)
+ p.copy(a.launch).addScaledVector(a.glide,smoothRange(a.u,a.glideStart,.72))
  p.y=layupHeight(a)
  const {aim,eye}=trackRim(a,p)
- if(!a.released&&a.u>=.49){
+ if(!a.released&&a.u>=layupRelease){
   a.released=true;a.ball=carried
   const start=scoop(a).applyEuler(new T.Euler(pitch,yaw,0,'YXZ')).add(p)
   start.y+=playerHeight-.08
@@ -2942,22 +2957,24 @@ function layupStep(dt){
  if(a.released){
   const q=a.ball.m.position
   const track=Math.atan2(q.y-eye,Math.max(.45,Math.hypot(q.x-p.x,q.z-p.z)))
-  pitch+=T.MathUtils.clamp(track-aim,-.42,.42)*.54*smoothRange(a.u,.49,.62)*(1-smoothRange(a.u,.72,1))
+  pitch+=T.MathUtils.clamp(track-aim,-.42,.42)*.54*smoothRange(a.u,layupRelease,.68)*(1-smoothRange(a.u,.72,1))
  }
  if(a.u===1){layup=null;p.y=0;ground=true;follow=0}
 }
 function layupPose(ball,a=layup,blend=1){
- const {side,u}=a,roll=smoothRange(u,.36,.57),down=smoothRange(u,.63,.94)
+ const {side,u}=a,roll=smoothRange(u,.38,.68),down=smoothRange(u,.735,1)
  ball.lerp(scoop(a),blend)
  wrists.forEach((pose,i)=>{
   const sign=i*2-1,main=sign===side
-  const wrist=ball.clone().add(main?new V(sign*.02,-.135+.05*roll,.115-.1*roll):new V(sign*.14,-.055,.05))
-  wrist.lerp(new V(sign*.39,-.52,-.39),main?down:smoothRange(u,.05,.38))
+  const wrist=ball.clone().add(main?new V(sign*.02,-.135+.09*roll,.11-.16*roll):new V(sign*.14,-.055,.05))
+  wrist.lerp(new V(sign*.43,-.74,-.41),main?down:smoothRange(u,.07,.41))
   const tip=wrist.clone().add(new V(-sign*.02,.021+.069*roll,-.105))
-  const elbow=new V(sign*.32,wrist.y-.26,wrist.z*.52)
-  if(blend<1){
-   const [prevElbow,prevWrist,prevTip]=armSamples[i]
-   elbow.lerp(prevElbow,1-blend);wrist.lerp(prevWrist,1-blend);tip.lerp(prevTip,1-blend)
+  const elbow=new V(sign*.34,wrist.y-.28,wrist.z*.52)
+  const previous=trick?armSamples[i]:a.armsFrom[i]
+  const weight=trick?blend:smoothRange(u,0,.12)
+  if(previous&&weight<1){
+   const [prevElbow,prevWrist,prevTip]=previous
+   elbow.lerp(prevElbow,1-weight);wrist.lerp(prevWrist,1-weight);tip.lerp(prevTip,1-weight)
   }
   pose(wrist,tip,0,0,{shoulder:new V(sign*.22,-.28,.06),elbow,spread:.027})
  })
