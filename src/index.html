@@ -189,7 +189,7 @@ const book=[
 ['游戏模式','游戏模式 · 熄灯之前','寻找旋涡门|在 2–9 楼寻找旋涡门，按 E 穿越。等待的 3 秒内无法移动，先确认死神离你够远。','推算密钥|按住 Tab 查看穿越记录，推算本局 232 寝室的三位密钥。','逃回 232|回到二楼，在 232 门前按 E 输入密钥，回车确认，进门才算成功。'],
 ['游戏模式','多人联机 · 2–4 人','创建房间|输入昵称，创建房间，复制邀请链接发给同学，再进入 T3 大厅。','加入同学|打开邀请链接或输入 8 位房间码。坐电梯时先等大家进来，再由一人选层。','结束联机|按 Esc 可复制邀请链接或离开房间。最后一人离开时房间关闭。'],
 ['场景玩法','T3 宿舍楼','楼层之间|对准电梯按钮按 E 呼梯，进轿厢后按数字键选层。也可以沿楼梯走到半层平台再转弯。','二楼传送门|探索或联机时，在 233 旁按 E，点击场地图或按 B、T、F。去寝室则输入三位房号并回车。','一楼出口|经过闸机从正门出楼，沿灰路前往球场。正门直走到 T2 林荫道，外卖架旁出口通往兴安商业城。'],
-['场景玩法','篮球场 · 持球进攻','投篮与传球|按 E 捡球。短按左键传球，长按看虚线轨迹，蓄力进入绿色区松手。','过人上篮|Q 换手，X 胯下。按住 W+A 再按 D 逆时针转 225°，按住 W+D 再按 A 顺时针转 225°。转完在篮筐前 2.8 米内自动上篮。','飞身扣篮|按 CapsLock 助跑，空格起跳，靠近篮筐按左键扣篮。持续按住挂筐，松手落地。','basket.jpg'],
+['场景玩法','篮球场 · 持球进攻','投篮与传球|按 E 捡球。短按左键传球，长按看虚线轨迹，蓄力进入绿色区松手。','过人上篮|Q 换手，X 胯下。按住 W+A 再按 D 逆时针转身，按住 W+D 再按 A 顺时针转身。转完面向篮筐，按住 W 继续突破。在篮筐前 2.8 米内自动上篮。','飞身扣篮|按 CapsLock 助跑，空格起跳，靠近篮筐按左键扣篮。持续按住挂筐，松手落地。','basket.jpg'],
 ['场景玩法','篮球场 · 单挑与防守','发起单挑|按 H 挑战阿橙，或对准同场同学按 G 邀请。Y 接受，N 拒绝或退出。先得 11 分获胜，进球换发。','防守时机|球接近地面时按左键抢断，空格起跳封盖，E 抢篮板。贴防时横移，避免一直向前顶人。','犯规处罚|推人或阻挡由进攻方重新开球。打手罚两球，每次按住左键蓄力，在绿区松手。','basket.jpg'],
 ['场景玩法','网球场 · 底线对打','准备|走到底线附近，按 E 拿拍，再按 E 拿球。单人可以和人机练习。','发球与接球|面向球网按左键发球。看准来球，移动到球旁再按左键挥拍。','联机对打|同学在同一片场地另一端拿拍。得分方获得下一次发球权，离开场地退出。','tennis.jpg'],
 ['场景玩法','足球场 · 三球决胜','加入比赛|按 E 加入自由赛，联机自动分队。空场按 H 挑战人机阿锋。','带球与射门|靠近足球自动带球。鼠标瞄准，轻点左键传球，按住蓄力后松开射门。蓝方攻橙门。','抢断与开球|靠近并面向球按左键抢断。进球后中圈开球，先入 3 球获胜。按 N 退出。','football.jpg'],
@@ -2736,10 +2736,28 @@ function startTrick(spin,dir=keys.KeyA?1:keys.KeyD?-1:dribbleSide){
  if(!carried||!ground||trick||dunk||chargeStart!==null||!onCourt())return
  if(spin&&performance.now()<spinReady)return
  if(spin)spinReady=performance.now()+960
- const rim=spin&&playableHoops().filter(h=>(h.z-p.z)*h.s>=-.1)
-  .sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[0]
+ const rim=spin&&spinTarget()
  trick={rim,spin,from:spin?dir:dribbleSide,dir,time:0,u:0,heading:yaw,beat:spin&&contactSpeed()<.91}
+ if(spin){
+  // Choose the equivalent bearing closest to the requested pivot, once.
+  // Keep it unwrapped as the player's position and the rim bearing change.
+  const preferred=-dir*1.25*Math.PI
+  trick.turn=preferred+wrapTurn(rimTurn(trick)-preferred)
+  trick.duration=.94+.24*smoothRange(Math.abs(trick.turn),Math.PI*1.25,Math.PI*2)
+ }
 }
+function spinTarget(){
+ const available=playableHoops()
+ if(available.length===1)return available[0]
+ const court=available.filter(h=>Math.abs(h.x-p.x)<=8.5&&Math.abs(h.z-12.425*h.s-p.z)<=16)
+ // Near midcourt prefer the end the player is attacking.
+ const cost=h=>{
+  const x=p.x-h.x,z=p.z-h.z,d=Math.hypot(x,z)
+  return d-3*(x*Math.sin(yaw)+z*Math.cos(yaw))/Math.max(.01,d)
+ }
+ return (court.length?court:available).slice().sort((a,b)=>cost(a)-cost(b))[0]
+}
+function wrapTurn(a){return Math.atan2(Math.sin(a),Math.cos(a))}
 function stopTrick(){
  if(trick){
   if(trick.spin)yaw=trick.heading+spinAngle()
@@ -2750,12 +2768,13 @@ function stopTrick(){
 }
 function tickTrick(dt){
  if(!trick)return
- trick.time+=dt;trick.u=Math.min(1,trick.time/(trick.spin?.94:.56))
+ trick.time+=dt;trick.u=Math.min(1,trick.time/(trick.duration||.56))
  if(!onCourt()||!ground||!carried)return stopTrick()
+ if(trick.spin)trick.turn+=wrapTurn(rimTurn(trick)-trick.turn)
  if(trick.u===1){
-  const spin=trick.spin
+  const {spin,rim}=trick
   stopTrick()
-  if(spin&&carried)beginLayup()
+  if(spin&&carried)beginLayup(rim)
  }
 }
 function rimTurn({rim,heading}){
@@ -2765,11 +2784,12 @@ function rimTurn({rim,heading}){
 }
 function spinAngle(){
  if(!trick?.spin)return 0
- const {u,dir}=trick
- // dir encodes the planting hand (-1 left). Positive Three.js yaw turns left.
- // Keep the sweep unwrapped so 225 degrees never becomes the opposite 135.
- const progress=u-Math.sin(2*Math.PI*u)*.78/(2*Math.PI)
- return -dir*(5*Math.PI/4)*progress
+ const {u,turn}=trick
+ // Ease in and out, with a constant-speed middle. The final bearing is
+ // already aligned with the drive; no camera correction on release.
+ const ramp=.21
+ const eased=u<ramp?u*u/(2*ramp):u>1-ramp?1-ramp-(1-u)**2/(2*ramp):u-ramp/2
+ return turn*eased/(1-ramp)
 }
 function spinCamera(){
  const angle=spinAngle()
@@ -2777,10 +2797,9 @@ function spinCamera(){
  spinView=angle
  C.rotation.set(pitch,yaw+angle,0,'YXZ')
 }
-function beginLayup(){
- const h=playableHoops().find(h=>Math.hypot(h.x-p.x,h.z-p.z)<=2.8&&(h.z-p.z)*h.s>=-.1)
- if(!h)return
- layup={h,u:0,pitch,side:dribbleSide,heading:yaw,align:rimTurn({rim:h,heading:yaw})}
+function beginLayup(h){
+ if(!h||Math.hypot(h.x-p.x,h.z-p.z)>2.8||(h.z-p.z)*h.s<-.1)return
+ layup={h,u:0,pitch,side:dribbleSide}
  ground=false;vy=0;momentum.set(0,0,0);takeoff.set(0,0,0)
 }
 function scoop(a){
@@ -2790,11 +2809,7 @@ function scoop(a){
 function layupStep(dt){
  const a=layup,h=a.h
  if(!carried&&!a.released){layup=null;return}
- // Only a close finish gets a separate gather to face the rim.
- const gatherTime=Math.abs(a.align)*.19
- a.elapsed=(a.elapsed||0)+dt
- yaw=a.heading+a.align*smoothRange(a.elapsed,0,Math.max(.01,gatherTime+.24))
- a.u=T.MathUtils.clamp((a.elapsed-gatherTime)/1.06,0,1)
+ a.u=Math.min(1,a.u+dt/1.06)
  p.y=.69*Math.sin(Math.PI*Math.min(1,a.u/.91))
  const dist=Math.hypot(h.x-p.x,h.z-p.z),eye=p.y+playerHeight-.08
  const aim=Math.atan2(rimY+.15-eye,Math.max(.6,dist))
@@ -3145,7 +3160,7 @@ function sports(dt){
    $('power').style.background=green?'#72ffc1':'#ffb347'
    $('action').textContent=chargeStart!==null?(green?'现在松手！':ideal===null?'对准篮筐 · 松手出球':'蓄力到绿色区松手'):nearRim()?(ground?'空格起跳 → 左键扣篮 · 按住挂筐':'左键飞身扣篮！'):'Q 换手 · X 胯下 · WA → D ↺ / WD → A ↻ · 左键传球 / 蓄力'
    if(layup)$('action').textContent='转身上篮'
-   if(trick)$('action').textContent=trick.spin?(trick.dir<0?'↺ 逆时针转身 225°':'↻ 顺时针转身 225°'):'胯下换手'
+   if(trick)$('action').textContent=trick.spin?(trick.dir<0?'↺ 逆时针转身':'↻ 顺时针转身'):'胯下换手'
    $('sweet').hidden=ideal===null
    $('sweet').style.left=ideal*100+'%'
    $('power').style.width=power()*100+'%'
@@ -3626,11 +3641,16 @@ guardMotion(desiredVelocity)
 desiredVelocity.multiplyScalar(contactSpeed()*pref.pace*(playerHeight<1.51?1.15:keys.CapsLock?sprintSpeed:walkSpeed))
 if(trick?.spin&&ground){
  // Plant across the defender, then accelerate past the outside shoulder.
- const {dir,heading,u,beat}=trick
+ const {dir,heading,u,beat,duration}=trick
  const side=Math.sin(Math.PI*Math.min(1,u/.83))-.43*(1-smoothRange(u,0,.19))
  const drive=smoothRange(u,.16,.65)
  desiredVelocity.set(-dir*side*(beat?4.9:3.65),0,-drive*(beat?5.5:key('KeyW')?walkSpeed:1.1))
- desiredVelocity.applyAxisAngle(new V(0,1,0),heading+rimTurn(trick)*smoothRange(u,.43,.9))
+ // Blend the plant and radial drive in world space to avoid angle-wrap flips.
+ const axis=new V(0,1,0),toward=heading+rimTurn(trick)
+ const driveSpeed=-desiredVelocity.z
+ desiredVelocity.applyAxisAngle(axis,heading)
+ desiredVelocity.lerp(new V(0,0,-driveSpeed).applyAxisAngle(axis,toward),smoothRange(u,.35,.81))
+ desiredVelocity.multiplyScalar(.94/duration)
  const h=trick.rim
  if(h){
   const dist=Math.hypot(h.x-p.x,h.z-p.z)
