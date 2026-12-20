@@ -189,7 +189,7 @@ const book=[
 ['游戏模式','游戏模式 · 熄灯之前','寻找旋涡门|在 2–9 楼寻找旋涡门，按 E 穿越。等待的 3 秒内无法移动，先确认死神离你够远。','推算密钥|按住 Tab 查看穿越记录，推算本局 232 寝室的三位密钥。','逃回 232|回到二楼，在 232 门前按 E 输入密钥，回车确认，进门才算成功。'],
 ['游戏模式','多人联机 · 2–4 人','创建房间|输入昵称，创建房间，复制邀请链接发给同学，再进入 T3 大厅。','加入同学|打开邀请链接或输入 8 位房间码。坐电梯时先等大家进来，再由一人选层。','结束联机|按 Esc 可复制邀请链接或离开房间。最后一人离开时房间关闭。'],
 ['场景玩法','T3 宿舍楼','楼层之间|对准电梯按钮按 E 呼梯，进轿厢后按数字键选层。也可以沿楼梯走到半层平台再转弯。','二楼传送门|探索或联机时，在 233 旁按 E，点击场地图或按 B、T、F。去寝室则输入三位房号并回车。','一楼出口|经过闸机从正门出楼，沿灰路前往球场。正门直走到 T2 林荫道，外卖架旁出口通往兴安商业城。'],
-['场景玩法','篮球场 · 持球进攻','投篮与传球|按 E 捡球。短按左键传球，长按看虚线轨迹，蓄力进入绿色区松手。','过人上篮|Q 换手，X 胯下。按住 W+A 再按 D 逆时针转身，按住 W+D 再按 A 顺时针转身。转完面向篮筐，按住 W 继续突破。在篮筐前 2.8 米内自动上篮。','飞身扣篮|按 CapsLock 助跑，空格起跳，靠近篮筐按左键扣篮。持续按住挂筐，松手落地。','basket.jpg'],
+['场景玩法','篮球场 · 持球进攻','投篮与传球|按 E 捡球。短按左键传球，长按看虚线轨迹，蓄力进入绿色区松手。','过人上篮|Q 换手，X 胯下。按住 W+A 再按 D 逆时针转身，按住 W+D 再按 A 顺时针转身。转完面向篮筐，按住 W 继续突破。在篮筐前 2.8 米内自动打板上篮。','飞身扣篮|按 CapsLock 助跑，空格起跳，靠近篮筐按左键扣篮。持续按住挂筐，松手落地。','basket.jpg'],
 ['场景玩法','篮球场 · 单挑与防守','发起单挑|按 H 挑战阿橙，或对准同场同学按 G 邀请。Y 接受，N 拒绝或退出。先得 11 分获胜，进球换发。','防守时机|球接近地面时按左键抢断，空格起跳封盖，E 抢篮板。贴防时横移，避免一直向前顶人。','犯规处罚|推人或阻挡由进攻方重新开球。打手罚两球，每次按住左键蓄力，在绿区松手。','basket.jpg'],
 ['场景玩法','网球场 · 底线对打','准备|走到底线附近，按 E 拿拍，再按 E 拿球。单人可以和人机练习。','发球与接球|面向球网按左键发球。看准来球，移动到球旁再按左键挥拍。','联机对打|同学在同一片场地另一端拿拍。得分方获得下一次发球权，离开场地退出。','tennis.jpg'],
 ['场景玩法','足球场 · 三球决胜','加入比赛|按 E 加入自由赛，联机自动分队。空场按 H 挑战人机阿锋。','带球与射门|靠近足球自动带球。鼠标瞄准，轻点左键传球，按住蓄力后松开射门。蓝方攻橙门。','抢断与开球|靠近并面向球按左键抢断。进球后中圈开球，先入 3 球获胜。按 N 退出。','football.jpg'],
@@ -2741,10 +2741,40 @@ function startTrick(spin,dir=keys.KeyA?1:keys.KeyD?-1:dribbleSide){
  if(spin){
   // Choose the equivalent bearing closest to the requested pivot, once.
   // Keep it unwrapped as the player's position and the rim bearing change.
+  trick.route=spinRoute(rim,dir,trick.beat)
   const preferred=-dir*1.25*Math.PI
   trick.turn=preferred+wrapTurn(rimTurn(trick)-preferred)
-  trick.duration=.94+.24*smoothRange(Math.abs(trick.turn),Math.PI*1.25,Math.PI*2)
+  // Aim for the planned exit, correcting only for actual collision displacement.
+  const exit=trick.route(1)
+  const bearing=rimTurn(trick,exit)
+  trick.turn+=wrapTurn(bearing-trick.turn)
+  trick.duration=.94+.32*smoothRange(Math.abs(trick.turn),Math.PI*1.25,Math.PI*2)
  }
+}
+// Resolve the exit against the basket, independently of the camera's plant angle.
+function spinRoute(h,dir,beat){
+ const depth=(h.z-p.z)*h.s,offset=p.x-h.x,dist=Math.hypot(offset,depth)
+ const right=h.s*dir
+ if(depth>=-.1&&dist<=2.85){
+  // Round the defender's outside shoulder before cutting back to the glass.
+  const across=offset*right<0
+  const width=across?T.MathUtils.clamp(Math.abs(offset),.84,1.43):T.MathUtils.clamp(Math.abs(offset)+.92,1,1.88)
+  const finish=right*width
+  const front=T.MathUtils.clamp(depth*.71,.61,1.25)
+  const bow=Math.max(.31,1.23-depth)+(beat?.22:0)
+  return u=>{
+   const x=T.MathUtils.lerp(offset,finish,smoothRange(u,0,.83))
+   const z=T.MathUtils.lerp(depth,front,smoothRange(u,.38,.94))+bow*Math.sin(Math.PI*u)**2
+   return new V(h.x+x,0,h.z-h.s*z)
+  }
+ }
+ // Farther out, shift across the line of attack first, then drive to the rim.
+ const origin=p.clone(),forward=new V(h.x-p.x,0,h.z-p.z).normalize()
+ const lateral=new V(dir*forward.z,0,-dir*forward.x)
+ const width=beat?2.42:2.05
+ const advance=Math.min(dist-(beat?1.18:1.48),beat?3.45:2.83)
+ return u=>origin.clone().addScaledVector(lateral,width*smoothRange(u,0,.74))
+   .addScaledVector(forward,advance*smoothRange(u,.17,.96))
 }
 function spinTarget(){
  const available=playableHoops()
@@ -2770,17 +2800,19 @@ function tickTrick(dt){
  if(!trick)return
  trick.time+=dt;trick.u=Math.min(1,trick.time/(trick.duration||.56))
  if(!onCourt()||!ground||!carried)return stopTrick()
- if(trick.spin)trick.turn+=wrapTurn(rimTurn(trick)-trick.turn)
+ if(trick.spin){
+  const exit=trick.route(1).sub(trick.route(trick.travel||0)).add(p)
+  const bearing=rimTurn(trick,exit)
+  trick.turn+=wrapTurn(bearing-trick.turn)
+ }
  if(trick.u===1){
   const {spin,rim}=trick
   stopTrick()
   if(spin&&carried)beginLayup(rim)
  }
 }
-function rimTurn({rim,heading}){
- if(!rim)return 0
- const diff=Math.atan2(p.x-rim.x,p.z-rim.z)-heading
- return Math.atan2(Math.sin(diff),Math.cos(diff))
+function rimTurn({rim,heading},at=p){
+ return Math.atan2(at.x-rim.x,at.z-rim.z)-heading
 }
 function spinAngle(){
  if(!trick?.spin)return 0
@@ -2799,12 +2831,25 @@ function spinCamera(){
 }
 function beginLayup(h){
  if(!h||Math.hypot(h.x-p.x,h.z-p.z)>2.8||(h.z-p.z)*h.s<-.1)return
- layup={h,u:0,pitch,side:dribbleSide}
+ const side=Math.sign((h.x-p.x)*h.s)||dribbleSide
+ layup={h,u:0,pitch,side}
  ground=false;vy=0;momentum.set(0,0,0);takeoff.set(0,0,0)
 }
 function scoop(a){
  const t=smoothRange(a.u,0,.49)
  return new V(a.side*(.335-.185*t),-.46+.62*t,-.51-.24*t)
+}
+function bankVelocity(start,h){
+ // The centre of the ball hits the glass 0.16 m before the board.
+ // Unfold the rebound, allowing for 70% retained normal speed.
+ const contact=.375-.16
+ const depth=(h.z-start.z)*h.s
+ const bank=depth+contact>.04
+ const targetZ=h.z+(bank?h.s*contact*(1+1/.7):0)
+ const peak=Math.max(3.4,start.y+.24)
+ const up=Math.sqrt(19.62*(peak-start.y))
+ const time=up/9.81+Math.sqrt((peak-rimY)/4.905)
+ return new V((h.x-start.x)/time,up,(targetZ-start.z)/time)
 }
 function layupStep(dt){
  const a=layup,h=a.h
@@ -2818,9 +2863,7 @@ function layupStep(dt){
   a.released=true;a.ball=carried
   const start=scoop(a).applyEuler(new T.Euler(pitch,yaw,0,'YXZ')).add(p)
   start.y+=playerHeight-.08
-  const peak=Math.max(3.38,start.y+.22)
-  const up=Math.sqrt(19.62*(peak-start.y)),time=up/9.81+Math.sqrt((peak-rimY)/4.905)
-  releaseBasket({start,velocity:new V((h.x-start.x)/time,up,(h.z-start.z)/time)})
+  releaseBasket({start,velocity:bankVelocity(start,h)})
  }
  if(a.released){
   const q=a.ball.m.position
@@ -3159,7 +3202,7 @@ function sports(dt){
    let {ideal,green}=launchPlan()
    $('power').style.background=green?'#72ffc1':'#ffb347'
    $('action').textContent=chargeStart!==null?(green?'现在松手！':ideal===null?'对准篮筐 · 松手出球':'蓄力到绿色区松手'):nearRim()?(ground?'空格起跳 → 左键扣篮 · 按住挂筐':'左键飞身扣篮！'):'Q 换手 · X 胯下 · WA → D ↺ / WD → A ↻ · 左键传球 / 蓄力'
-   if(layup)$('action').textContent='转身上篮'
+   if(layup)$('action').textContent='转身打板上篮'
    if(trick)$('action').textContent=trick.spin?(trick.dir<0?'↺ 逆时针转身':'↻ 顺时针转身'):'胯下换手'
    $('sweet').hidden=ideal===null
    $('sweet').style.left=ideal*100+'%'
@@ -3640,22 +3683,12 @@ const desiredVelocity=new V(key('KeyD')-key('KeyA'),0,key('KeyS')-key('KeyW')).n
 guardMotion(desiredVelocity)
 desiredVelocity.multiplyScalar(contactSpeed()*pref.pace*(playerHeight<1.51?1.15:keys.CapsLock?sprintSpeed:walkSpeed))
 if(trick?.spin&&ground){
- // Plant across the defender, then accelerate past the outside shoulder.
- const {dir,heading,u,beat,duration}=trick
- const side=Math.sin(Math.PI*Math.min(1,u/.83))-.43*(1-smoothRange(u,0,.19))
- const drive=smoothRange(u,.16,.65)
- desiredVelocity.set(-dir*side*(beat?4.9:3.65),0,-drive*(beat?5.5:key('KeyW')?walkSpeed:1.1))
- // Blend the plant and radial drive in world space to avoid angle-wrap flips.
- const axis=new V(0,1,0),toward=heading+rimTurn(trick)
- const driveSpeed=-desiredVelocity.z
- desiredVelocity.applyAxisAngle(axis,heading)
- desiredVelocity.lerp(new V(0,0,-driveSpeed).applyAxisAngle(axis,toward),smoothRange(u,.35,.81))
- desiredVelocity.multiplyScalar(.94/duration)
- const h=trick.rim
- if(h){
-  const dist=Math.hypot(h.x-p.x,h.z-p.z)
-  if(dist<1.45)desiredVelocity.multiplyScalar(smoothRange(dist,.78,1.45))
- }
+ // Integrate the curve by differences, keeping ordinary wall collision checks.
+ // tickTrick advances once per frame, movement runs in smaller substeps.
+ const {route,duration}=trick
+ const u=trick.travel||0
+ trick.travel=Math.min(1,u+dt/duration)
+ desiredVelocity.subVectors(route(trick.travel),route(u)).multiplyScalar(1/dt)
  coastTime=0
 }
 // Retain sprint velocity through takeoff. Braking is linear and independent of frame rate.
