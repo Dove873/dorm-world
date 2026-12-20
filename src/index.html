@@ -2807,7 +2807,8 @@ function stopTrick(){
  }
  trick=null;legsView.visible=false
 }
-const gatherStart=.64,finishPhase=.16,layupDuration=1.29,layupRelease=.52
+const gatherStart=.64,finishPhase=.16,layupRelease=.52
+const jumpSpeed=4.65,jumpGravity=12,spinLead=.038
 function tickTrick(dt){
  if(!trick)return
  trick.time+=dt;trick.u=Math.min(1,trick.time/(trick.duration||.56))
@@ -2820,11 +2821,11 @@ function tickTrick(dt){
   // Gather on the last step. Predict the actual exit including wall sliding.
   if(trick.u>=gatherStart&&canFinish(trick.rim,exit)){
    const a=trick.finish??=makeLayup(trick.rim,exit,trick.heading+trick.view)
-   // Match both height and upward speed to the next layup frame.
-   const fraction=(trick.u-gatherStart)/(1-gatherStart)
-   const exponent=trick.duration*(1-gatherStart)/(layupDuration*finishPhase)
-   a.u=finishPhase*fraction**exponent
-   p.y=layupHeight(a)
+   // Gather first, then take off just before the pivot finishes.
+   a.u=finishPhase*(trick.u-gatherStart)/(1-gatherStart)
+   const air=Math.max(0,spinLead-(1-trick.u)*trick.duration)
+   p.y=air*(jumpSpeed-.5*jumpGravity*air)
+   vy=air>0?jumpSpeed-jumpGravity*air:0
    trackRim(a,exit)
   }
  }
@@ -2918,18 +2919,27 @@ function makeLayup(h,at,heading){
  const side=bank||Math.sign((h.x-at.x)*h.s)||dribbleSide
  const origin=palmBall.visible?palmBall.position.clone():new V(side*.25,-.15,-.54)
  const armsFrom=armSamples.map(row=>row.map(v=>v.clone()))
- return {h,u:0,pitch,side,origin,armsFrom,up:Math.max(0,vy),bank:!!bank,fromY:p.y,heading,turn:wrapTurn(Math.atan2(at.x-h.x,at.z-h.z)-heading)}
+ return {h,u:0,pitch,side,origin,armsFrom,bank:!!bank,heading,turn:wrapTurn(Math.atan2(at.x-h.x,at.z-h.z)-heading)}
 }
 function beginLayup(h,finish){
  if(!canFinish(h,p))return
  layup=finish||makeLayup(h,p,yaw)
  if(finish){layup.heading=yaw;layup.turn=0}
  const toRim=new V(h.x-p.x,0,h.z-p.z),distance=toRim.length()
+ // Continue the existing jump, including late clicks during descent.
+ layup.time=0
+ layup.air=(vy+Math.sqrt(vy*vy+2*jumpGravity*p.y))/jumpGravity
+ layup.releaseAt=Math.min(layup.air*.65,Math.max(.145,vy/jumpGravity))
+ layup.phaseStart=layup.u
  layup.launch=p.clone()
- layup.glide=toRim.normalize().multiplyScalar(T.MathUtils.clamp(distance-1.04,0,.76))
- layup.glideStart=layup.u
+ const direction=toRim.normalize()
+ const approach=Math.max(0,momentum.dot(direction))
+ const speed=Math.max(1.15,approach)
+ const travel=Math.min(Math.max(0,distance-1.04),speed*layup.air)
+ layup.brake=travel>0?Math.min(1,speed*layup.air/travel-1):0
+ layup.glide=direction.multiplyScalar(travel)
  chargeStart=null
- ground=false;vy=0;momentum.set(0,0,0);takeoff.set(0,0,0)
+ ground=false;momentum.set(0,0,0);takeoff.set(0,0,0)
 }
 function scoop(a){
  const t=Math.min(1,a.u/layupRelease)
@@ -2950,11 +2960,6 @@ function layupVelocity(start,h,useGlass){
  const time=up/9.81+Math.sqrt((peak-rimY)/4.905)
  return new V((h.x-start.x)/time,up,(targetZ-start.z)/time)
 }
-function layupHeight(a){
- const t=Math.min(1,a.u/.51),height=Math.max(1.05,a.fromY+.09)
- const speed=Math.min(2.5*(height-a.fromY),a.up*.51*layupDuration)
- return (T.MathUtils.lerp(a.fromY,height,ease(t))+speed*t*(1-t)**2)*(1-smoothRange(a.u,.51,1))
-}
 function trackRim(a,at){
  const dist=Math.hypot(a.h.x-at.x,a.h.z-at.z),eye=p.y+playerHeight-.08
  const aim=Math.atan2(rimY+(a.bank?.25:.12)-eye,Math.max(.6,dist))
@@ -2964,10 +2969,18 @@ function trackRim(a,at){
 function layupStep(dt){
  const a=layup,h=a.h
  if(!carried&&!a.released){layup=null;return}
- a.u=Math.min(1,a.u+dt/layupDuration)
+ // Only retime the arm pose. The camera follows the player's ballistic arc.
+ a.time=Math.min(a.air,a.time+dt)
+ const t=a.time/Math.max(.000001,a.air)
+ a.u=a.time<a.releaseAt
+  ? T.MathUtils.lerp(a.phaseStart,layupRelease,a.time/a.releaseAt)
+  : T.MathUtils.lerp(layupRelease,1,(a.time-a.releaseAt)/Math.max(.000001,a.air-a.releaseAt))
  yaw=a.heading+a.turn*smoothRange(a.u,0,.43)
- p.copy(a.launch).addScaledVector(a.glide,smoothRange(a.u,a.glideStart,.72))
- p.y=layupHeight(a)
+ const glide=t*(1+a.brake*(1-t))
+ p.x=a.launch.x+a.glide.x*glide
+ p.z=a.launch.z+a.glide.z*glide
+ p.y=Math.max(0,p.y+dt*(vy-.5*jumpGravity*dt))
+ vy-=jumpGravity*dt
  const {aim,eye}=trackRim(a,p)
  if(!a.released&&a.u>=layupRelease){
   a.released=true;a.ball=carried
@@ -2980,7 +2993,7 @@ function layupStep(dt){
   const track=Math.atan2(q.y-eye,Math.max(.45,Math.hypot(q.x-p.x,q.z-p.z)))
   pitch+=T.MathUtils.clamp(track-aim,-.42,.42)*.54*smoothRange(a.u,layupRelease,.68)*(1-smoothRange(a.u,.72,1))
  }
- if(a.u===1){layup=null;p.y=0;ground=true;follow=0}
+ if(a.time>=a.air){layup=null;p.y=vy=0;ground=true;follow=0}
 }
 function layupPose(ball,a=layup,blend=1){
  const {side,u}=a,roll=smoothRange(u,.38,.68),down=smoothRange(u,.735,1)
@@ -3611,7 +3624,7 @@ if(trick&&e.code==='Space')stopTrick()
 if(e.code==='KeyQ'&&!trick&&carried&&ground&&chargeStart===null){dribbleSide*=-1;dribble=0;return}
 // Resolve the pickup against the current position, including the first frame after travel.
 if(e.code==='KeyE'&&onCourt()){focus=null;ballAim();focus?.act();return}
-if(e.code=='KeyR'){if(match.won){stopTrick();reset()}else say('挑战中按 Esc 可重新开局')};if(e.code=='KeyL')lights();if(e.code=='KeyE'&&focus&&!focus.done)focus.act();if(!swimmer.active&&e.code=='Space'&&playerHeight>1.5&&ground&&!inside()&&!onStairs(p)){sprintJump=sprintingWithBall();takeoff.copy(momentum);jumpingOut=balconyJump();vy=jumpingOut?6.18:4.65;ground=false}if('1234'.includes(e.key))hot(+e.key-1)}
+if(e.code=='KeyR'){if(match.won){stopTrick();reset()}else say('挑战中按 Esc 可重新开局')};if(e.code=='KeyL')lights();if(e.code=='KeyE'&&focus&&!focus.done)focus.act();if(!swimmer.active&&e.code=='Space'&&playerHeight>1.5&&ground&&!inside()&&!onStairs(p)){sprintJump=sprintingWithBall();takeoff.copy(momentum);jumpingOut=balconyJump();vy=jumpingOut?6.18:jumpSpeed;ground=false}if('1234'.includes(e.key))hot(+e.key-1)}
 onkeyup=e=>{keys[e.code]=false;if(e.code==='Tab')$('log').hidden=true};
 onmousemove=e=>{if(running&&!layup&&!trick?.spin&&!warp&&pin===null&&!((room.joined||room.local)&&duelBusy())&&(document.pointerLockElement||drag||freeHang())){yaw-=e.movementX*.0026;pitch-=e.movementY*.0026;if(drag)drag.moved=true}}
 onwheel=e=>{if(running)hot(slot+Math.sign(e.deltaY))}
@@ -3843,7 +3856,7 @@ for(let k of ['x','z']){
  if(after||before){p.y=after?after.y:0;vy=0;ground=true}
 }
 if(onStairs(p)||trick?.finish)return;
-vy-=12*dt;p.y+=vy*dt;ground=false;if(p.y<=0){p.y=vy=0;ground=true}
+p.y+=dt*(vy-(onCourt()?.5:1)*jumpGravity*dt);vy-=jumpGravity*dt;ground=false;if(p.y<=0){p.y=vy=0;ground=true}
 if(p.y>1.74){p.y=1.74;vy=0}
 let playerBox=body(p);for(let w of walls)if(w.intersectsBox(playerBox)){if(vy<0){p.y=w.max.y;ground=true}else p.y=w.min.y-playerHeight-.001;vy=0}
 }
