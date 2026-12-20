@@ -3393,7 +3393,6 @@ function startTrick(spin,dir=keys.KeyA?1:keys.KeyD?-1:dribbleSide){
   const bearing=rimTurn(trick,trick.route(1))
   const arc=T.MathUtils.euclideanModulo(-dir*bearing,2*Math.PI)
   trick.turn=-dir*(arc<Math.PI/3?arc+2*Math.PI:arc)
-  trick.angle=0
   trick.duration=Math.max(.74,.33+.117*Math.abs(trick.turn))*(motionPreference.matches?1.18:1)
  }
 }
@@ -3437,7 +3436,7 @@ function wrapTurn(a){return Math.atan2(Math.sin(a),Math.cos(a))}
 function stopTrick(){
  if(trick){
   if(trick.spin){
-   yaw=trick.heading+spinAngle()
+   yaw=trick.heading+spinCameraAngle()
    if(p.y>0)ground=false
   }
   dribbleSide=trick.u>=.5?-trick.from:trick.from
@@ -3460,24 +3459,20 @@ function airStep(dt){
  finishClock+=dt
  return finishTime(finishClock)-before
 }
-// Blend cubic and quintic easing to concentrate rotation near mid-turn.
-function pivotProgress(u){
- const quintic=u*u*u*(10+u*(6*u-15))
- return T.MathUtils.lerp(ease(u),quintic,.65)
+// Only the first-person view skips the middle 30% of the turn.
+function spinCameraAngle(){
+ if(!trick?.spin)return 0
+ const {u,turn}=trick
+ return turn*(.7*u+(u<.5?0:.3))
 }
 function tickTrick(dt){
  if(!trick)return
- const previous=trick.u
  trick.time+=dt;trick.u=Math.min(1,trick.time/(trick.duration||.56))
  if(!onCourt()||!ground||!carried)return stopTrick()
  if(trick.spin){
   const exit=trick.route(1).sub(trick.route(trick.travel||0)).add(p)
   const bearing=rimTurn(trick,exit)
   trick.turn+=wrapTurn(bearing-trick.turn)
-  // Only steer the remaining arc. Symmetry avoids cancellation near the end.
-  const remaining=pivotProgress(1-previous)
-  const fraction=trick.u===1?1:1-pivotProgress(1-trick.u)/remaining
-  trick.angle+=fraction*(trick.turn-trick.angle)
   // Gather on the last step. Predict the actual exit including wall sliding.
   if(trick.u>=gatherStart&&canFinish(trick.rim,exit)){
    const a=trick.finish??=makeLayup(trick.rim,exit,trick.heading+trick.turn)
@@ -3506,10 +3501,10 @@ function rimTurn({rim,heading},at=p){
  return Math.atan2(at.x-rim.x,at.z-rim.z)-heading
 }
 function spinAngle(){
- return trick?.spin?trick.angle:0
+ return trick?.spin?trick.turn*trick.u:0
 }
 function spinCamera(){
- spinView=spinAngle()
+ spinView=spinCameraAngle()
  C.rotation.set(pitch,yaw+spinView,0,'YXZ')
 }
 // Decide from the unassisted crosshair before the finishing camera moves.
