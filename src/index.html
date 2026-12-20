@@ -2801,8 +2801,8 @@ function stopTrick(){
  }
  trick=null;legsView.visible=false
 }
-const gatherStart=.64,finishPhase=.16,layupRelease=.52
-const jumpSpeed=4.65,jumpGravity=12,spinLead=.042
+const gatherStart=.64,gatherPhase=.09,layupRelease=.52
+const jumpSpeed=4.65,jumpGravity=12,spinLead=.165
 // Use one clock for the jump and the gather, including the frames before
 // the click. Ease from normal takeoff to 89% over the first 80 ms.
 let finishClock=null
@@ -2816,6 +2816,11 @@ function airStep(dt){
  finishClock+=dt
  return finishTime(finishClock)-before
 }
+// Blend cubic and quintic easing to concentrate rotation near mid-turn.
+function pivotProgress(u){
+ const quintic=u*u*u*(10+u*(6*u-15))
+ return T.MathUtils.lerp(ease(u),quintic,.65)
+}
 function tickTrick(dt){
  if(!trick)return
  const previous=trick.u
@@ -2825,18 +2830,20 @@ function tickTrick(dt){
   const exit=trick.route(1).sub(trick.route(trick.travel||0)).add(p)
   const bearing=rimTurn(trick,exit)
   trick.turn+=wrapTurn(bearing-trick.turn)
-  // Apply exit corrections only to the remaining sweep. The smoothstep
-  // speed peaks at mid-turn and reaches zero at the basket.
-  const remaining=1-ease(previous)
-  const fraction=trick.u===1?1:(ease(trick.u)-ease(previous))/remaining
+  // Only steer the remaining arc. Symmetry avoids cancellation near the end.
+  const remaining=pivotProgress(1-previous)
+  const fraction=trick.u===1?1:1-pivotProgress(1-trick.u)/remaining
   trick.angle+=fraction*(trick.turn-trick.angle)
   // Gather on the last step. Predict the actual exit including wall sliding.
   if(trick.u>=gatherStart&&canFinish(trick.rim,exit)){
    const a=trick.finish??=makeLayup(trick.rim,exit,trick.heading+trick.turn)
-   // Gather first, then take off just before the pivot finishes.
-   a.u=finishPhase*(trick.u-gatherStart)/(1-gatherStart)
-   finishClock=Math.max(0,spinLead-(1-trick.u)*trick.duration)
+   // Carry the same jump and hand speed through the last part of the turn.
+   const left=(1-trick.u)*trick.duration
+   const prep=(1-gatherStart)*trick.duration-spinLead
+   finishClock=Math.max(0,spinLead-left)
    const air=finishTime(finishClock)
+   a.u=left>spinLead?gatherPhase*(1-(left-spinLead)/prep)
+      :T.MathUtils.lerp(gatherPhase,layupRelease,air*jumpGravity/jumpSpeed)
    p.y=air*(jumpSpeed-.5*jumpGravity*air)
    vy=air>0?jumpSpeed-jumpGravity*air:0
    trackRim(a,exit)
