@@ -297,7 +297,7 @@ function duelHud(){
    return
   }
   const role=duelBusy()&&d.push?d.push.kind+'犯规 · 进攻方重新开球':duelBusy()?(d.attack===room.id?'你发球 · 弧顶就位':'你防守 · 弧内就位'):
-   carried?(contactSpeed()<1?'贴防 · A/D + E 转身 · X 胯下':'进攻 · A/D + E 转身 · 左键投篮'):room.world.balls[d.ball].owner?(performance.now()-swipeAt<860?'收手中 · 保持防守距离':pushing?'停止前顶！小心推人犯规':'左键抢断 · 空格封盖 · 横移跟防'):'E 抢篮板'
+   layup?(layup.bank?'打板上篮':'挑篮'):carried?(finishHint(nearRim())||(contactSpeed()<1?'贴防':'进攻')+' · WA → D / WD → A 转身'):room.world.balls[d.ball].owner?(performance.now()-swipeAt<860?'收手中 · 保持防守距离':pushing?'停止前顶！小心推人犯规':'左键抢断 · 空格封盖 · 横移跟防'):'E 抢篮板'
   $('action').textContent=role+' · 犯规 '+d.ids.map(id=>d.fouls[id]).join(' : ')+' · N 结束'
  }else if(inv?.ids.includes(room.id)){
   $('action').textContent=inv.ids[0]===room.id?'等待对方接受单挑…':playerLabel(inv.ids[0])+' 邀你单挑 · Y 接受 / N 拒绝'

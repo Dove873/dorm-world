@@ -76,7 +76,7 @@ function setMate(id,state){
  m.to.set(state[1],state[2],state[3])
  if(!m.state||m.state[0]!==state[0]||m.g.position.distanceTo(m.to)>3)m.g.position.copy(m.to)
  m.state=state; m.sampleTime=performance.now()
- const suffix=['',' · 运球',' · 挂筐',' · 网球',' · 暂停',' · 蓄力',' · 出手',' · 左手飞扣',' · 右手飞扣',' · 转身',' · 胯下',' · 游泳',' · 飞行',' · 挑篮'][state[6]]
+ const suffix=['',' · 运球',' · 挂筐',' · 网球',' · 暂停',' · 蓄力',' · 出手',' · 左手飞扣',' · 右手飞扣',' · 转身',' · 胯下',' · 游泳',' · 飞行',' · 上篮'][state[6]]
  if(m.suffix!==suffix){m.tag.write(m.name+suffix);m.suffix=suffix}
 }
 function sendPose(){
