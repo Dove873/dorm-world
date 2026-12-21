@@ -3393,7 +3393,7 @@ function startTrick(spin,dir=keys.KeyA?1:keys.KeyD?-1:dribbleSide){
   const bearing=rimTurn(trick,trick.route(1))
   const arc=T.MathUtils.euclideanModulo(-dir*bearing,2*Math.PI)
   trick.turn=-dir*(arc<Math.PI/3?arc+2*Math.PI:arc)
-  trick.duration=Math.max(.74,.33+.117*Math.abs(trick.turn))*(motionPreference.matches?1.18:1)
+  trick.duration=Math.max(.74,.33+.117*Math.abs(trick.turn))*.9*(motionPreference.matches?1.18:1)/1.10
  }
 }
 // Resolve the exit against the basket, independently of the camera's plant angle.
